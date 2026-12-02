@@ -66,7 +66,6 @@ import sune.app.mediadown.util.Pair;
 import sune.app.mediadown.util.Range;
 import sune.app.mediadown.util.Utils;
 import sune.app.mediadown.util.Utils.Ignore;
-import sune.app.mediadown.util.VideoUtils;
 
 public final class SegmentsDownloader implements Download, DownloadResult {
 	
@@ -498,16 +497,9 @@ public final class SegmentsDownloader implements Download, DownloadResult {
 			.filter((d) -> d > 0.0)
 			.min().orElse(MediaConstants.UNKNOWN_DURATION);
 		
-		if(duration <= 0.0) {
-			// If we do not have any duration information from the segments, try to obtain it
-			// from the downloaded files.
-			duration = VideoUtils.tryGetDuration(outputs);
-		}
-		
-		final double finalDuration = duration;
 		ResolvedMedia output = new ResolvedMedia(media, dest, configuration);
 		List<ConversionMedia> inputs = Utils.zip(mediaSingles.stream(), outputs.stream(), Pair::new)
-			.map((p) -> new ConversionMedia(p.a, p.b, finalDuration))
+			.map((p) -> new ConversionMedia(p.a, p.b, duration))
 			.collect(Collectors.toList());
 		
 		doConversion(inputs, output);
