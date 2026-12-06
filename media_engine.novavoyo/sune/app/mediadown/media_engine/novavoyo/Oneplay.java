@@ -48,7 +48,7 @@ public final class Oneplay {
 	private static final int DEFAULT_PARALLELISM = 4; // Currently not configurable
 	private static final VarLoader<Oneplay> instance = VarLoader.of(Oneplay::createInstance);
 	
-	private static final String APP_VERSION = "R12.26";
+	private static final String APP_VERSION = "R15.21";
 	private static final String DEVICE_TYPE_WEB = "web";
 	private static final int PROGRAM_LIST_MAX_ITEMS_PER_PAGE = 24; // Capped at 24
 	private static final int EPISODE_LIST_MAX_ITEMS_PER_PAGE = 12; // Capped at 12
@@ -759,7 +759,7 @@ public final class Oneplay {
 							JSONCollection lPayload = payloads[item.idx()];
 							lPayload.set("paging.position", (p - 1) * itemsPerPage + 1);
 							Connection con = item.connection();
-							return successData(con.request("carousel.display", payload));
+							return successData(con.request("carousel.display", lPayload));
 						});
 						
 						List<Program> lp = ListTask.<Program>of((t) -> {
