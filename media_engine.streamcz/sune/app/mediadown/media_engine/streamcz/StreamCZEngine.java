@@ -40,6 +40,7 @@ import sune.app.mediadown.net.HTML;
 import sune.app.mediadown.net.Net;
 import sune.app.mediadown.net.Web;
 import sune.app.mediadown.net.Web.Request;
+import sune.app.mediadown.net.Web.Response;
 import sune.app.mediadown.plugin.PluginBase;
 import sune.app.mediadown.plugin.PluginLoaderContext;
 import sune.app.mediadown.task.ListTask;
@@ -68,6 +69,10 @@ public final class StreamCZEngine implements MediaEngine {
 	
 	// Allow to create an instance when registering the engine
 	StreamCZEngine() {
+	}
+	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
 	}
 	
 	@Override
@@ -100,7 +105,7 @@ public final class StreamCZEngine implements MediaEngine {
 			Matcher matcher;
 			
 			if(programId == null) {
-				Document document = HTML.from(program.uri());
+				Document document = HTML.from(geoHint(Request.of(program.uri())).GET());
 				JSONCollection state = API.appServerState(document);
 				programId = state.getString("fetchable.tag.show.data.id");
 				
@@ -137,13 +142,17 @@ public final class StreamCZEngine implements MediaEngine {
 			URI sourceURI = uri;
 			MediaSource source = MediaSource.of(this);
 			
-			Document document = HTML.from(sourceURI);
+			Document document = HTML.from(geoHint(Request.of(sourceURI)).GET());
 			JSONCollection state = API.appServerState(document);
 			JSONCollection videoData = state.getCollection("fetchable.episode.videoDetail.data");
 			String splBaseUrl = videoData.getString("spl");
 			String splUrl = String.format("%s%s,%d,%s", splBaseUrl, "spl2", 3, "VOD").replace("|", "%7C");
-			URI splUri = Net.uri(splUrl);
-			JSONCollection json = JSON.read(Web.requestStream(Request.of(splUri).GET()).stream());
+			URI splUri = Net.uri(splUrl); // Don't geo-hint, it shouldn't be blocked
+			
+			JSONCollection json;
+			try(Response.OfStream response = Web.requestStream(Request.of(splUri).GET())) {
+				json = JSON.read(response.stream());
+			}
 			
 			String programName = videoData.getString("name", null);
 			String numSeason = null;
@@ -412,13 +421,13 @@ public final class StreamCZEngine implements MediaEngine {
 		private static final String REFERER = "https://www.stream.cz/";
 		
 		public static final JSONCollection request(String json) throws Exception {
-			return JSON.read(
-				Web.requestStream(
-					Request.of(URL_API)
+			try(Response.OfStream response = Web.requestStream(
+					geoHint(Request.of(URL_API))
 						.headers(Web.Headers.ofSingle("Referer", REFERER))
 						.POST(json, "application/json")
-				).stream()
-			);
+			)) {
+				return JSON.read(response.stream());
+			}
 		}
 		
 		public static final JSONCollection appServerState(Document document) {
@@ -437,7 +446,7 @@ public final class StreamCZEngine implements MediaEngine {
 		}
 		
 		public static final List<Node> categories() throws Exception {
-			Document document = HTML.from(URL_CATEGORIES);
+			Document document = HTML.from(geoHint(Request.of(URL_CATEGORIES)).GET());
 			JSONCollection state = appServerState(document);
 			
 			if(state != null) {

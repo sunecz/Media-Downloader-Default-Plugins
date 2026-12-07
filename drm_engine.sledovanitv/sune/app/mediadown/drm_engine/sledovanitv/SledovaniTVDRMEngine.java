@@ -8,6 +8,7 @@ import sune.app.mediadown.drm.DRMResolver;
 import sune.app.mediadown.media.Media;
 import sune.app.mediadown.media.MediaMetadata;
 import sune.app.mediadown.net.Net;
+import sune.app.mediadown.net.Web;
 import sune.app.mediadown.net.Web.Request;
 import sune.app.mediadown.util.Utils;
 
@@ -77,6 +78,10 @@ public class SledovaniTVDRMEngine implements DRMEngine {
 			return new String(b, o, n, StandardCharsets.UTF_8);
 		}
 		
+		private static final Request.Builder geoHint(Request.Builder request) {
+			return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+		}
+		
 		@Override
 		public Request createRequest(Media media, byte[] licenseRequest) {
 			Media root = Media.root(media);
@@ -97,7 +102,7 @@ public class SledovaniTVDRMEngine implements DRMEngine {
 				"stream_url", Utils.base64URLEncode(streamUrl)
 			));
 			
-			return Request.of(licenseUri)
+			return geoHint(Request.of(licenseUri))
 				.addHeaders("Referer", referer)
 				.POST(licenseRequest, "application/octet-stream");
 		}

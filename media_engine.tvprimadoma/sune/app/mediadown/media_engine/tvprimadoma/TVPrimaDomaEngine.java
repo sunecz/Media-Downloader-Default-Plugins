@@ -108,10 +108,14 @@ public final class TVPrimaDomaEngine implements MediaEngine {
 		return true;
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(Net.uri(URL_PROGRAMS));
+			Document document = HTML.from(geoHint(Request.of(Net.uri(URL_PROGRAMS))).GET());
 			
 			for(Element elProgram : document.select(SELECTOR_PROGRAMS)) {
 				Element elTitle = elProgram.selectFirst("h3");
@@ -129,7 +133,7 @@ public final class TVPrimaDomaEngine implements MediaEngine {
 	@Override
 	public ListTask<Episode> getEpisodes(Program program) throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(program.uri());
+			Document document = HTML.from(geoHint(Request.of(program.uri())).GET());
 			
 			for(Element elContainer : document.select(SELECTOR_EPISODES_CONTAINERS)) {
 				Element elContainerTitle = elContainer.selectFirst("h2");
@@ -158,7 +162,7 @@ public final class TVPrimaDomaEngine implements MediaEngine {
 					.absUrl("href").replaceFirst("\\?page=\\d+", "?page=%{page}d");
 				
 				for(int page = 2; page <= maxPage; ++page) {
-					Document pageDocument = HTML.from(Net.uri(Utils.format(urlBase, "page", page)));
+					Document pageDocument = HTML.from(geoHint(Request.of(Net.uri(Utils.format(urlBase, "page", page)))).GET());
 					Element elContainer = pageDocument.selectFirst(SELECTOR_EPISODES_CONTAINERS);
 					
 					if(!parseEpisodesList(task, elContainer, program)) {
@@ -172,7 +176,7 @@ public final class TVPrimaDomaEngine implements MediaEngine {
 	@Override
 	public ListTask<Media> getMedia(URI uri, Map<String, Object> data) throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(uri);
+			Document document = HTML.from(geoHint(Request.of(uri)).GET());
 			
 			// The video can be embedded from Stream.cz
 			Element elIframe = document.selectFirst(".container div > iframe");
@@ -182,7 +186,7 @@ public final class TVPrimaDomaEngine implements MediaEngine {
 				// The video can also be embedded from Stream.cz
 				if(iframeSrc.startsWith("https://www.stream.cz")) {
 					// Must transform the URL first to the canonical (one visited directly from Stream.cz)
-					Document iframeDocument = HTML.from(Net.uri(iframeSrc));
+					Document iframeDocument = HTML.from(geoHint(Request.of(Net.uri(iframeSrc))).GET());
 					String canonicalUrl = iframeDocument.selectFirst("link[rel='canonical']").absUrl("href");
 					URI canonicalUri = Net.uri(canonicalUrl);
 					
@@ -324,7 +328,7 @@ public final class TVPrimaDomaEngine implements MediaEngine {
 		
 		public static final JSONCollection videoList(String url) throws Exception {
 			String frameURL = null;
-			String script = Web.request(Request.of(Net.uri(url)).GET()).body();
+			String script = Web.request(geoHint(Request.of(Net.uri(url))).GET()).body();
 			int index;
 			if((index = script.indexOf("{\"")) >= 0) {
 				String configContent = Utils.bracketSubstring(script, '{', '}', false, index, script.length());
@@ -362,7 +366,7 @@ public final class TVPrimaDomaEngine implements MediaEngine {
 
 			// Send the request to obtain the frame's content
 			HttpHeaders headers = Web.Headers.ofSingle("Referer", URL_REFERER);
-			String content = Web.request(Request.of(Net.uri(frameURL)).headers(headers).GET()).body();
+			String content = Web.request(geoHint(Request.of(Net.uri(frameURL))).headers(headers).GET()).body();
 			
 			JSONCollection playerVideos = null;
 			if((index = content.indexOf("var playerVideos")) >= 0) {

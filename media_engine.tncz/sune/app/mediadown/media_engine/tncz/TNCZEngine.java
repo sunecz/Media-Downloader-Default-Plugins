@@ -81,6 +81,10 @@ public final class TNCZEngine implements MediaEngine {
 	TNCZEngine() {
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	private static final Translation translation() {
 		String path = "plugin." + PLUGIN.getContext().getPlugin().instance().name();
 		return MediaDownloader.translation().getTranslation(path);
@@ -196,7 +200,7 @@ public final class TNCZEngine implements MediaEngine {
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(Net.uri(URL_PROGRAMS));
+			Document document = HTML.from(geoHint(Request.of(Net.uri(URL_PROGRAMS))).GET());
 			
 			for(Element elProgram : document.select(SEL_PROGRAMS)) {
 				URI uri = Net.uri(elProgram.absUrl("href"));
@@ -213,7 +217,7 @@ public final class TNCZEngine implements MediaEngine {
 	@Override
 	public ListTask<Episode> getEpisodes(Program program) throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(program.uri());
+			Document document = HTML.from(geoHint(Request.of(program.uri())).GET());
 			
 			// Always parse the episodes page itself
 			if(!parseEpisodeList(task, program, document)) {
@@ -247,7 +251,7 @@ public final class TNCZEngine implements MediaEngine {
 						"content", content
 					);
 					
-					document = HTML.from(Net.uri(url));
+					document = HTML.from(geoHint(Request.of(Net.uri(url))).GET());
 					
 					if(!parseEpisodeList(task, program, document)) {
 						return; // Do not continue
@@ -262,7 +266,7 @@ public final class TNCZEngine implements MediaEngine {
 	@Override
 	public ListTask<Media> getMedia(URI uri, Map<String, Object> data) throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(uri);
+			Document document = HTML.from(geoHint(Request.of(uri)).GET());
 			Element iframe = document.selectFirst(SEL_PLAYER_IFRAME);
 			
 			if(iframe == null) {
@@ -270,7 +274,7 @@ public final class TNCZEngine implements MediaEngine {
 			}
 			
 			String iframeURL = iframe.absUrl("src");
-			String content = Web.request(Request.of(Net.uri(iframeURL)).GET()).body();
+			String content = Web.request(geoHint(Request.of(Net.uri(iframeURL))).GET()).body();
 			
 			if(content == null || content.isEmpty()) {
 				return; // Do not continue

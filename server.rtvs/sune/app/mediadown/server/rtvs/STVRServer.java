@@ -45,6 +45,10 @@ public class STVRServer implements Server {
 		"https?://(?:www\\.)?stvr\\.sk/((?:radio|televizia)/archiv|deti/(?:rozhlas|televizia))/\\d+/\\d+/?"
 	);
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.SK);
+	}
+	
 	// Allow to create an instance when registering the server
 	STVRServer() {
 	}
@@ -52,7 +56,7 @@ public class STVRServer implements Server {
 	@Override
 	public ListTask<Media> getMedia(URI uri, Map<String, Object> data) throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(uri);
+			Document document = HTML.from(geoHint(Request.of(uri)).GET());
 			Matcher matcher = REGEX_URI.matcher(uri.toString());
 			
 			if(!matcher.matches()) {
@@ -94,7 +98,7 @@ public class STVRServer implements Server {
 			);
 			
 			JSONCollection playlist;
-			try(Response.OfStream response = Web.requestStream(Request.of(Net.uri(playlistUrl)).GET())) {
+			try(Response.OfStream response = Web.requestStream(geoHint(Request.of(Net.uri(playlistUrl))).GET())) {
 				playlist = JSON.read(response.stream()).getCollection(property);
 			}
 			

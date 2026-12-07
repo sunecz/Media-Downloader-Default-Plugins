@@ -1,5 +1,7 @@
 package sune.app.mediadown.media_engine.iprima;
 
+import static sune.app.mediadown.media_engine.iprima.PrimaCommon.geoHint;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -77,7 +79,7 @@ final class IPrimaHelper {
 	
 	private static final StreamResponse requestResponse(URI uri, HttpHeaders headers) throws Exception {
 		return new StreamResponse(Web.requestStream(
-			Request.of(uri).headers(ensureAcceptGzip(headers)).GET()
+			geoHint(Request.of(uri)).headers(ensureAcceptGzip(headers)).GET()
 		));
 	}
 	
@@ -383,7 +385,7 @@ final class IPrimaHelper {
 		
 		public static ListTask<Media> getMedia(URI uri, MediaEngine engine) throws Exception {
 			return ListTask.of(PrimaCommon.handleErrors((task) -> {
-				Document document = HTML.from(uri);
+				Document document = HTML.from(geoHint(Request.of(uri)).GET());
 				
 				String title = LinkedData.mediaTitle(document);
 				URI sourceURI = uri;
@@ -420,7 +422,7 @@ final class IPrimaHelper {
 		
 		public static ListTask<Program> getPrograms(String urlPrograms) throws Exception {
 			return ListTask.of(PrimaCommon.handleErrors((task) -> {
-				Document document = HTML.from(Net.uri(urlPrograms));
+				Document document = HTML.from(geoHint(Request.of(Net.uri(urlPrograms))).GET());
 				
 				for(Element elItem : document.select(SELECTOR_PROGRAMS)) {
 					URI uri = Net.uri(elItem.absUrl("href"));
@@ -512,7 +514,7 @@ final class IPrimaHelper {
 		
 		public static final ListTask<Episode> getEpisodes(Program program) {
 			return ListTask.of(PrimaCommon.handleErrors((task) -> {
-				Document document = HTML.from(program.uri());
+				Document document = HTML.from(geoHint(Request.of(program.uri())).GET());
 				
 				for(Element elItem : document.select(SELECTOR_EPISODES)) {
 					Element elLink = elItem.selectFirst("a:not(.hover-zoom-img)");
@@ -631,7 +633,7 @@ final class IPrimaHelper {
 		public static ListTask<Episode> getEpisodes(Program program) throws Exception {
 			return ListTask.of(PrimaCommon.handleErrors((task) -> {
 				URI programUri = program.uri();
-				Document document = HTML.from(programUri);
+				Document document = HTML.from(geoHint(Request.of(programUri)).GET());
 				ReusableMatcher matcher = REGEX_SNIPPETS.reusableMatcher();
 				String programId = null;
 				
@@ -664,22 +666,22 @@ final class IPrimaHelper {
 				
 				// First, by doubling the limit find the highest offset where there are no items.
 				// This is the upper limit (hi). The lower limit (lo) will be the previous upper limit.
-				for(; Web.size(Request.of(pageUri(uriTemplate, hi, limit)).HEAD()) > 0L; lo = hi, hi *= 2);
+				for(; Web.size(geoHint(Request.of(pageUri(uriTemplate, hi, limit))).HEAD()) > 0L; lo = hi, hi *= 2);
 				
 				// Now we know that the actual limit is somewhere in the range <lo, hi>.
 				// We can use binary search to find the actual value.
 				while(hi - lo > limit) {
 					int mid = lo + (hi - lo) / 2;
 					URI pageUri = pageUri(uriTemplate, mid, limit);
-					if(Web.size(Request.of(pageUri).HEAD()) <= 0L) hi = mid;
-					else                                           lo = mid;
+					if(Web.size(geoHint(Request.of(pageUri)).HEAD()) <= 0L) hi = mid;
+					else                                                    lo = mid;
 				}
 				
 				// The lower limit (lo) is the latest offset with non-empty content.
 				offset = lo;
 				
 				for(Map<Integer, Integer> indexes = new HashMap<>(); offset >= 0; offset -= limit) {
-					document = HTML.from(pageUri(uriTemplate, offset, limit));
+					document = HTML.from(geoHint(Request.of(pageUri(uriTemplate, offset, limit))).GET());
 					
 					for(Element elEpisode : Utils.asReversed(document.select(SELECTOR_EPISODE))) {
 						Episode episode = parseEpisodeItem(elEpisode, program, indexes);

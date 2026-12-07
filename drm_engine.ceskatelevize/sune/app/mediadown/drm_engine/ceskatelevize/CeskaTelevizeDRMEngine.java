@@ -6,6 +6,7 @@ import sune.app.mediadown.drm.DRMEngine;
 import sune.app.mediadown.drm.DRMResolver;
 import sune.app.mediadown.media.Media;
 import sune.app.mediadown.net.Net;
+import sune.app.mediadown.net.Web;
 import sune.app.mediadown.net.Web.Request;
 
 public class CeskaTelevizeDRMEngine implements DRMEngine {
@@ -47,9 +48,13 @@ public class CeskaTelevizeDRMEngine implements DRMEngine {
 			LICENSE_URI = Net.uri("https://ivys-wvproxy.o2tv.cz/license?access_token=" + accessToken);
 		}
 		
+		private static final Request.Builder geoHint(Request.Builder request) {
+			return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+		}
+		
 		@Override
 		public Request createRequest(Media media, byte[] licenseRequest) {
-			return Request.of(LICENSE_URI)
+			return geoHint(Request.of(LICENSE_URI))
 				.addHeaders("Referer", "https://player.ceskatelevize.cz/")
 				.POST(licenseRequest, "application/octet-stream");
 		}

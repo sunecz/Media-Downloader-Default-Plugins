@@ -90,6 +90,10 @@ public final class CeskaTelevizeEngine implements MediaEngine {
 		return UUID.randomUUID().toString();
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
@@ -110,7 +114,12 @@ public final class CeskaTelevizeEngine implements MediaEngine {
 		return ListTask.of((task) -> {
 			// We need to get the IDEC of the given program first
 			WebMediaMetadata metadata = Common.retry(
-				() -> WebMediaMetadataExtractor.extract(HTML.from(program.uri()), true),
+				() -> (
+					WebMediaMetadataExtractor.extract(
+						HTML.from(geoHint(Request.of(program.uri())).GET()),
+						true
+					)
+				),
 				Objects::nonNull
 			);
 			API.getEpisodes(task, program, metadata);
@@ -130,7 +139,7 @@ public final class CeskaTelevizeEngine implements MediaEngine {
 			
 			List<ExtractJob> jobs = new ArrayList<>();
 			MediaSource source = MediaSource.of(this);
-			ct.extractJobs(uri, HTML.from(uri), jobs);
+			ct.extractJobs(uri, HTML.from(geoHint(Request.of(uri)).GET()), jobs);
 			
 			for(ExtractJob job : jobs) {
 				job.execute(source, task);
@@ -401,7 +410,7 @@ public final class CeskaTelevizeEngine implements MediaEngine {
 			String contentType = "application/json";
 			HttpHeaders headers = Web.Headers.ofSingle("Referer", REFERER);
 			try(Response.OfStream response = Web.requestStream(
-					Request.of(Net.uri(URL)).headers(headers).POST(body, contentType)
+					geoHint(Request.of(Net.uri(URL))).headers(headers).POST(body, contentType)
 			)) {
 				if(response.statusCode() != 200) {
 					throw new IllegalStateException(
@@ -811,7 +820,7 @@ public final class CeskaTelevizeEngine implements MediaEngine {
 			List<Playlist.Stream> streams = new ArrayList<>();
 			String title = null;
 			
-			try(Response.OfStream response = Web.requestStream(Request.of(uri).GET())) {
+			try(Response.OfStream response = Web.requestStream(geoHint(Request.of(uri)).GET())) {
 				JSONCollection json = JSON.read(response.stream());
 				
 				if(json.has("error") || json.has("message")) {
@@ -1371,14 +1380,24 @@ public final class CeskaTelevizeEngine implements MediaEngine {
 			
 			// Obtain all the episodes to extract media sources from
 			ListTask<Episode> task = ListTask.of((t) -> {
-				API.getEpisodes(t, program, WebMediaMetadataExtractor.extract(HTML.from(program.uri()), true));
+				API.getEpisodes(
+					t, program,
+					WebMediaMetadataExtractor.extract(
+						HTML.from(geoHint(Request.of(program.uri())).GET()),
+						true
+					)
+				);
 			});
 			
 			task.startAndWait();
 			
 			CT_iVysilani ctInstance = CT_iVysilani.INSTANCE;
 			for(Episode episode : task.list()) {
-				ctInstance.extractJobs(sourceUri, HTML.from(episode.uri()), jobs);
+				ctInstance.extractJobs(
+					sourceUri,
+					HTML.from(geoHint(Request.of(episode.uri())).GET()),
+					jobs
+				);
 			}
 		}
 		

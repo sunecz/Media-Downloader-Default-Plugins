@@ -68,6 +68,10 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 	MarkizaVoyoEngine() {
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.SK);
+	}
+	
 	private static final Translation translation() {
 		String path = "plugin." + PLUGIN.getContext().getPlugin().instance().name();
 		return MediaDownloader.translation().getTranslation(path);
@@ -171,7 +175,7 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 		
 		private static final Response.OfStream request(String action, Map<String, Object> args) throws Exception {
 			URI uri = URI_ENDPOINT.resolve(action + '?' + Net.queryString(args));
-			Request request = Request.of(uri)
+			Request request = geoHint(Request.of(uri))
 				.addHeaders("Referer", "https://voyo.markiza.sk/", "X-Requested-With", "XMLHttpRequest")
 				.GET();
 			return Web.requestStream(request);
@@ -397,7 +401,7 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 				
 				if(json.hasString("data.redirect.url")) {
 					URI uri = Net.uri(json.getString("data.redirect.url"));
-					return HTML.from(Request.of(uri).GET());
+					return HTML.from(geoHint(Request.of(uri)).GET());
 				}
 				
 				return HTML.parse(json.getString("data.content.40-10").replace("\\\"", "\""));
@@ -464,7 +468,7 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 				throws Exception {
 			return ListTask.of((task) -> {
 				// Obtain the main iframe for the video
-				Document document = HTML.from(uri);
+				Document document = HTML.from(geoHint(Request.of(uri)).GET());
 				Element elIframe = document.selectFirst(".js-detail-player .iframe-wrap iframe");
 				
 				if(elIframe == null) {
@@ -480,7 +484,7 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 				loop:
 				do {
 					authCookie = VoyoAccount.authCookie();
-					request = Request.of(embedUri).addCookie(authCookie).GET();
+					request = geoHint(Request.of(embedUri)).addCookie(authCookie).GET();
 					embedDoc = HTML.from(request);
 					
 					VoyoError error;
@@ -750,7 +754,7 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 				"_do", "content232-userAgeForm-form-submit"
 			));
 			
-			try(Response.OfStream response = Web.requestStream(Request.of(URI_AGE_RESTRICTION).POST(body))) {
+			try(Response.OfStream response = Web.requestStream(geoHint(Request.of(URI_AGE_RESTRICTION)).POST(body))) {
 				return response.statusCode() == 200;
 			}
 		}
@@ -775,7 +779,7 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 			}
 			
 			URI uri = Net.uri(URL_LOGIN);
-			Document document = HTML.from(uri);
+			Document document = HTML.from(geoHint(Request.of(uri)).GET());
 			String argDo = document.selectFirst("input[type='hidden'][name='_do']").val();
 			
 			HttpHeaders headers = Web.Headers.ofSingle(
@@ -790,7 +794,7 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 	        );
 			
 			String body = Net.queryString(args);
-			Response.OfString response = Web.request(Request.of(uri).headers(headers).POST(body));
+			Response.OfString response = Web.request(geoHint(Request.of(uri)).headers(headers).POST(body));
 			return response.uri().toString().equals(URL_REDIRECT_LOGIN);
 		}
 		

@@ -1,5 +1,7 @@
 package sune.app.mediadown.media_engine.iprima;
 
+import static sune.app.mediadown.media_engine.iprima.PrimaCommon.geoHint;
+
 import java.io.IOException;
 import java.net.HttpCookie;
 import java.net.URI;
@@ -66,7 +68,7 @@ public final class PrimaAuthenticator {
 		);
 		
 		try(Response.OfStream response = Web.requestStream(
-				Request.of(Net.uri(URL_SESSION_CREATE)).POST(body)
+				geoHint(Request.of(Net.uri(URL_SESSION_CREATE))).POST(body)
 		)) {
 			if(response.statusCode() != 200) {
 				throw new IncorrectAuthDataException();
@@ -258,7 +260,7 @@ public final class PrimaAuthenticator {
 		
 		public static final List<Profile> list() throws Exception {
 			Session session = session();
-			Request request = Request.of(Net.uri(URL_PROFILE_PAGE))
+			Request request = geoHint(Request.of(Net.uri(URL_PROFILE_PAGE)))
 				.cookies(session.cookies()) // Must include the session cookies
 				.GET();
 			
@@ -267,7 +269,7 @@ public final class PrimaAuthenticator {
 		
 		public static final String profileTokenSecret() throws Exception {
 			try(Response.OfString response = Web.request(
-					Request.of(Net.uri(URL_PROFILE_PAGE)).GET()
+					geoHint(Request.of(Net.uri(URL_PROFILE_PAGE))).GET()
 			)) {
 				String body = response.body();
 				int index = body.indexOf("__NUXT__.config");

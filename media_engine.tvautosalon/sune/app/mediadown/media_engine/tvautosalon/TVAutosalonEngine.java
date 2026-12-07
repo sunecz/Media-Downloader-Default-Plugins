@@ -66,6 +66,10 @@ public final class TVAutosalonEngine implements MediaEngine {
 	TVAutosalonEngine() {
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	private static final String maybeFixProgramName(String programName) {
 		programName = programName.trim();
 		switch(programName.toLowerCase()) {
@@ -159,7 +163,7 @@ public final class TVAutosalonEngine implements MediaEngine {
 		return ListTask.of((task) -> {
 			final Set<String> ignore = Set.of("/experti");
 			
-			Document document = HTML.from(Net.uri(URL_HOME));
+			Document document = HTML.from(geoHint(Request.of(Net.uri(URL_HOME))).GET());
 			for(Element elNavItemHeader : document.select(SELECTOR_PROGRAMS)) {
 				String title = elNavItemHeader.text();
 				
@@ -191,7 +195,7 @@ public final class TVAutosalonEngine implements MediaEngine {
 	@Override
 	public ListTask<Episode> getEpisodes(Program program) throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(program.uri());
+			Document document = HTML.from(geoHint(Request.of(program.uri())).GET());
 			List<Pair<URI, String>> seasons = new ArrayList<>();
 			
 			// Find all seasons, if any exist
@@ -225,14 +229,14 @@ public final class TVAutosalonEngine implements MediaEngine {
 				Matcher matcher;
 				
 				if(!baseUri.equals(program.uri())) {
-					document = HTML.from(baseUri);
+					document = HTML.from(geoHint(Request.of(baseUri)).GET());
 				}
 				
 				do {
 					hasMorePages = false;
 					
 					if(page > 1) {
-						document = HTML.from(Net.resolve(baseUri, baseUri.getPath() + '/' + page));
+						document = HTML.from(geoHint(Request.of(Net.resolve(baseUri, baseUri.getPath() + '/' + page))).GET());
 					}
 					
 					for(Element elEpisode : document.select(SELECTOR_EPISODES)) {
@@ -297,7 +301,7 @@ public final class TVAutosalonEngine implements MediaEngine {
 	@Override
 	public ListTask<Media> getMedia(URI uri, Map<String, Object> data) throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(uri);
+			Document document = HTML.from(geoHint(Request.of(uri)).GET());
 			Element elScript = document.selectFirst("#video > script");
 			String src = null;
 			
@@ -311,7 +315,7 @@ public final class TVAutosalonEngine implements MediaEngine {
 			}
 			
 			String frameURL = null;
-			String script = Web.request(Request.of(Net.uri(src)).GET()).body();
+			String script = Web.request(geoHint(Request.of(Net.uri(src))).GET()).body();
 			int index;
 			if((index = script.indexOf("{\"")) >= 0) {
 				String configContent = Utils.bracketSubstring(script, '{', '}', false, index, script.length());
@@ -352,7 +356,7 @@ public final class TVAutosalonEngine implements MediaEngine {
 			
 			// Send the request to obtain the frame's content
 			HttpHeaders headers = Web.Headers.ofSingle("Referer", referer);
-			String content = Web.request(Request.of(Net.uri(frameURL)).headers(headers).GET()).body();
+			String content = Web.request(geoHint(Request.of(Net.uri(frameURL))).headers(headers).GET()).body();
 			
 			JSONCollection playerVideos = null;
 			if((index = content.indexOf("var playerVideos")) >= 0) {

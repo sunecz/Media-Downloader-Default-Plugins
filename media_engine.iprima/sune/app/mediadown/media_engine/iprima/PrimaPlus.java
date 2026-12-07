@@ -1,5 +1,7 @@
 package sune.app.mediadown.media_engine.iprima;
 
+import static sune.app.mediadown.media_engine.iprima.PrimaCommon.geoHint;
+
 import java.net.URI;
 import java.net.http.HttpHeaders;
 import java.util.ArrayList;
@@ -281,7 +283,7 @@ enum PrimaPlus implements IPrima {
 					}
 					
 					Nuxt nuxt = Nuxt.extract(
-						Web.request(Request.of(program.uri()).headers(requestHeaders).GET()).body()
+						Web.request(geoHint(Request.of(program.uri())).headers(requestHeaders).GET()).body()
 					);
 					
 					if(nuxt == null) {
@@ -335,7 +337,7 @@ enum PrimaPlus implements IPrima {
 					}
 					
 					Nuxt nuxt = Nuxt.extract(
-						Web.request(Request.of(uri).headers(requestHeaders).GET()).body()
+						Web.request(geoHint(Request.of(uri)).headers(requestHeaders).GET()).body()
 					);
 					
 					if(nuxt == null) {
@@ -368,7 +370,7 @@ enum PrimaPlus implements IPrima {
 					URI configUri = Net.uri(Utils.format(URL_API_PLAY, "play_id", videoPlayId));
 					
 					try(Response.OfStream configResponse = Web.requestStream(
-							Request.of(configUri).headers(requestHeaders).GET()
+							geoHint(Request.of(configUri)).headers(requestHeaders).GET()
 					)) {
 						configData = JSON.read(configResponse.stream());
 					}

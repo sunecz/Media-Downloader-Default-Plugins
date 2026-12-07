@@ -35,6 +35,10 @@ public final class API {
 					&& "application/json".equals(Utils.beforeFirst(contentType, ";").trim());
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	private static final URI endpointUri(String endpoint) {
 		return URI_BASE.resolve(endpoint);
 	}
@@ -71,7 +75,7 @@ public final class API {
 			uri = Net.uri(uri.toString() + "?" + query);
 		}
 		
-		Request.Builder request = Request.of(uri)
+		Request.Builder request = geoHint(Request.of(uri))
 			.addHeader("accept-encoding", "gzip")
 			.addCookie(Web.Cookie.builder("_nss", "1").path("/").secure(true).build())
 			.userAgent(USER_AGENT)

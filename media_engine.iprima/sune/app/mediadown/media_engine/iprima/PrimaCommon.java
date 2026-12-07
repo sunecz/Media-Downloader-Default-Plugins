@@ -17,6 +17,7 @@ import sune.app.mediadown.gui.Dialog;
 import sune.app.mediadown.language.Translation;
 import sune.app.mediadown.net.Net;
 import sune.app.mediadown.net.Web;
+import sune.app.mediadown.net.Web.Request;
 import sune.app.mediadown.net.Web.Response;
 import sune.app.mediadown.task.ListTask;
 import sune.app.mediadown.util.CheckedConsumer;
@@ -66,6 +67,10 @@ public final class PrimaCommon {
 				error(ex);
 			}
 		});
+	}
+	
+	public static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
 	}
 	
 	public static class TranslatableException extends Exception {
@@ -131,7 +136,7 @@ public final class PrimaCommon {
 		
 		private static final JSONCollection rawRequest(String body) throws Exception {
 			try(Response.OfStream response = Web.requestStream(
-					Web.Request.of(URL_ENDPOINT).headers(HEADERS).POST(body)
+					geoHint(Web.Request.of(URL_ENDPOINT)).headers(HEADERS).POST(body)
 			)) {
 				InputStream stream = response.stream();
 				boolean isGzip = response.headers()

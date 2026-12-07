@@ -94,6 +94,10 @@ public final class TVBarrandovEngine implements MediaEngine {
 	TVBarrandovEngine() {
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	private static final String maybeImproveEpisodeTitle(Program program, URI url, String title) {
 		Matcher matcher = REGEX_EPISODE_URL.matcher(url.getRawPath());
 		
@@ -135,7 +139,7 @@ public final class TVBarrandovEngine implements MediaEngine {
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
-			Document document = HTML.from(Net.uri(URL_PROGRAMS));
+			Document document = HTML.from(geoHint(Request.of(Net.uri(URL_PROGRAMS))).GET());
 			
 			for(Element elProgram : document.select(SELECTOR_PROGRAMS)) {
 				// Ignore the divider between highligted shows and the other ones
@@ -158,7 +162,7 @@ public final class TVBarrandovEngine implements MediaEngine {
 	public ListTask<Episode> getEpisodes(Program program) throws Exception {
 		return ListTask.of((task) -> {
 			URI baseURI = program.uri();
-			Document document = HTML.from(Net.resolve(baseURI, baseURI.getPath() + "/video?page=1"));
+			Document document = HTML.from(geoHint(Request.of(Net.resolve(baseURI, baseURI.getPath() + "/video?page=1"))).GET());
 			EpisodesObtainStrategy strategy;
 			
 			// Obtain the range of available pages
@@ -201,7 +205,7 @@ public final class TVBarrandovEngine implements MediaEngine {
 				throw new IncorrectCredentials();
 			}
 			
-			Document document = HTML.from(uri);
+			Document document = HTML.from(geoHint(Request.of(uri)).GET());
 			URI uriToProcess = null;
 			
 			// Check whether we've been redirected to the Premium Archive information page
@@ -497,7 +501,7 @@ public final class TVBarrandovEngine implements MediaEngine {
 					i.compareTo(t) <= 0;
 					i = i.plusDays(1L)) {
 				long seconds = i.toEpochSecond(ZoneOffset.UTC);
-				Document doc = HTML.from(Net.resolve(baseURI, baseURI.getPath() + "/video?showDay=" + seconds));
+				Document doc = HTML.from(geoHint(Request.of(Net.resolve(baseURI, baseURI.getPath() + "/video?showDay=" + seconds))).GET());
 				if(!parseEpisodesPage(task, program, doc))
 					return; // Aborted, do not continue
 			}
@@ -536,7 +540,7 @@ public final class TVBarrandovEngine implements MediaEngine {
 			// since more simultaneous connections result in higher times.
 			// As far as I know, there is no API to return all episodes at once.
 			for(int i = from; i <= to; ++i) {
-				Document doc = HTML.from(Net.resolve(baseURI, baseURI.getPath() + "/video?page=" + i));
+				Document doc = HTML.from(geoHint(Request.of(Net.resolve(baseURI, baseURI.getPath() + "/video?page=" + i))).GET());
 				if(!parseEpisodesPage(task, program, doc))
 					return; // Aborted, do not continue
 			}
@@ -746,7 +750,7 @@ public final class TVBarrandovEngine implements MediaEngine {
 	        );
 			
 			String body = Net.queryString(args);
-			Response.OfString response = Web.request(Request.of(Net.uri(URL_LOGIN)).headers(headers).POST(body));
+			Response.OfString response = Web.request(geoHint(Request.of(Net.uri(URL_LOGIN))).headers(headers).POST(body));
 			return response.uri().toString().equals(URL_REDIRECT);
 		}
 	}

@@ -78,6 +78,10 @@ public final class NovaPlusEngine implements MediaEngine {
 	NovaPlusEngine() {
 	}
 	
+	private static final Request.Builder geoHint(Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	private static final Translation translation() {
 		String path = "plugin." + PLUGIN.getContext().getPlugin().instance().name();
 		return MediaDownloader.translation().getTranslation(path);
@@ -241,12 +245,12 @@ public final class NovaPlusEngine implements MediaEngine {
 			int index = refIndex.get();
 			
 			// First, find the actual end offset.
-			for(; !Web.request(Request.of(callUri(callUriTemplate, hi)).GET()).body().trim().isEmpty(); hi *= 2);
+			for(; !Web.request(geoHint(Request.of(callUri(callUriTemplate, hi))).GET()).body().trim().isEmpty(); hi *= 2);
 			
 			// Then, find the last offset that have any non-Voyo episodes
 			while(hi - lo > count) {
 				int mid = lo + (hi - lo) / 2;
-				document = HTML.parse(Web.request(Request.of(callUri(callUriTemplate, mid)).GET()).body());
+				document = HTML.parse(Web.request(geoHint(Request.of(callUri(callUriTemplate, mid))).GET()).body());
 				boolean allVoyo = document.select(SEL_EPISODES).size() == document.select(SEL_LABEL_VOYO).size();
 				if(allVoyo) hi = mid; else lo = mid;
 			}
@@ -254,7 +258,7 @@ public final class NovaPlusEngine implements MediaEngine {
 			// Loop through the episodes in the reverse order
 			for(int offset = lo, min = -count, result; offset >= min; offset -= count, index += result) {
 				URI callUri = callUri(callUriTemplate, offset);
-				document = HTML.parse(Web.request(Request.of(callUri).retry(5).GET()).body());
+				document = HTML.parse(Web.request(geoHint(Request.of(callUri)).retry(5).GET()).body());
 				result = parseEpisodeList(program, task, document.select(SEL_EPISODES), onlyFullEpisodes, index);
 				if(result == RESULT_EXIT) return false;
 			}
@@ -276,7 +280,7 @@ public final class NovaPlusEngine implements MediaEngine {
 		
 		for(int offset = 0, result;; offset += elItems.size()) {
 			URI callUri = callUri(callUriTemplate, offset);
-			document = HTML.parse(Web.request(Request.of(callUri).retry(5).GET()).body());
+			document = HTML.parse(Web.request(geoHint(Request.of(callUri)).retry(5).GET()).body());
 			result = parseEpisodeList(program, task, document.select(SEL_EPISODES), onlyFullEpisodes, 0);
 			if(result == 0) break; // No more non-Voyo episodes
 			if(result == RESULT_EXIT) return false;
@@ -288,7 +292,7 @@ public final class NovaPlusEngine implements MediaEngine {
 	private final boolean extractEpisodes(ListTask<Episode> task, Program program, String uriPath,
 			boolean onlyFullEpisodes, Ref.Mutable<Integer> index) throws Exception {
 		URI uri = Net.uri(Net.uriConcat(program.uri().toString(), uriPath));
-		Response.OfString response = Web.request(Request.of(uri).GET());
+		Response.OfString response = Web.request(geoHint(Request.of(uri)).GET());
 		
 		if(response.statusCode() != 200) {
 			return true; // Probably does not exist, ignore
@@ -299,7 +303,7 @@ public final class NovaPlusEngine implements MediaEngine {
 	}
 	
 	private final void getPrograms(ListTask<Program> task) throws Exception {
-		Document document = HTML.from(Net.uri(URL_PROGRAMS));
+		Document document = HTML.from(geoHint(Request.of(Net.uri(URL_PROGRAMS))).GET());
 		
 		for(Element elProgram : document.select(SEL_PROGRAMS)) {
 			URI uri = Net.uri(elProgram.absUrl("href"));
@@ -323,7 +327,7 @@ public final class NovaPlusEngine implements MediaEngine {
 	}
 	
 	private final void getMedia(ListTask<Media> task, URI uri, Map<String, Object> data) throws Exception {
-		Document document = HTML.from(uri);
+		Document document = HTML.from(geoHint(Request.of(uri)).GET());
 		Element iframe = document.selectFirst(SEL_PLAYER_IFRAME);
 		
 		if(iframe == null) {
@@ -331,7 +335,7 @@ public final class NovaPlusEngine implements MediaEngine {
 		}
 		
 		String iframeURL = iframe.absUrl("data-src");
-		String content = Web.request(Request.of(Net.uri(iframeURL)).GET()).body();
+		String content = Web.request(geoHint(Request.of(Net.uri(iframeURL))).GET()).body();
 		
 		if(content == null || content.isEmpty()) {
 			return; // Do not continue

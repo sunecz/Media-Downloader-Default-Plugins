@@ -67,12 +67,16 @@ public final class Connection implements AutoCloseable {
 		return data;
 	}
 	
+	private static final Web.Request.Builder geoHint(Web.Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
+	}
+	
 	private final Response doRequest(String path, JSONCollection data) throws Exception {
 		String body = data.toString(true);
-		Web.Request.Builder request = Web.Request.of(URI_HTTP_BASE.resolve(path));
+		Web.Request.Builder request = geoHint(Web.Request.of(URI_HTTP_BASE.resolve(path)));
 		
 		if(authToken != null) {
-			request.header("Authorization", "Bearer " + authToken.value());
+			request = request.header("Authorization", "Bearer " + authToken.value());
 		}
 		
 		JSONCollection json;
@@ -108,7 +112,8 @@ public final class Connection implements AutoCloseable {
 	}
 	
 	private final void doOpen() throws Exception {
-		Web.Request req = Web.Request.of(URI_WS_BASE.resolve(clientId)).GET();
+		Web.Request req = geoHint(Web.Request.of(URI_WS_BASE.resolve(clientId)))
+			.GET();
 		ws = new WS(req, new WSListener());
 		
 		try {

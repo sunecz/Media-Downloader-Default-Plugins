@@ -268,6 +268,10 @@ public final class JOJPlayEngine implements MediaEngine {
 			Dialog.showContentInfo(tr.getSingle("title", "name", errorName), tr.getSingle("text"), message);
 		}
 		
+		private static final Request.Builder geoHint(Request.Builder request) {
+			return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.SK);
+		}
+		
 		public static final ListTask<Program> getPrograms() throws Exception {
 			return ListTask.of((task) -> {
 				try(FirebaseChannel channel = openChannel()) {
@@ -383,7 +387,7 @@ public final class JOJPlayEngine implements MediaEngine {
 					String videoId = Utils.afterLast(document.getString("name"), "/");
 					String body = sourceUrlRequestBody(videoId);
 					
-					Request.Builder builder = Web.Request.of(URI_SOURCES)
+					Request.Builder builder = geoHint(Web.Request.of(URI_SOURCES))
 						.header("Referer", "https://play.joj.sk/");
 					
 					// Currently, there is only one video source URL available
@@ -455,7 +459,7 @@ public final class JOJPlayEngine implements MediaEngine {
 				String body = json.toString();
 				
 				try(Response.OfString response = Web.request(
-						Request.of(URI_LOGIN)
+						geoHint(Request.of(URI_LOGIN))
 							.addHeader("Referer", "https://play.joj.sk/")
 							.POST(body, "application/json")
 				)) {
@@ -693,7 +697,7 @@ public final class JOJPlayEngine implements MediaEngine {
 				
 				String body = requestBody(query.toString(true));
 				
-				try(Response.OfStream response = Web.requestStream(Request.of(uri).POST(body))) {
+				try(Response.OfStream response = Web.requestStream(geoHint(Request.of(uri)).POST(body))) {
 					JSONCollection data = parseResponse(response.stream()).getCollection(0);
 					String sessionId = response.headers().firstValue("x-http-session-id").get();
 					String sid = data.getCollection(1).getString(1);
@@ -744,7 +748,7 @@ public final class JOJPlayEngine implements MediaEngine {
 				
 				String body = requestBody(json.toString(true));
 				
-				try(Response.OfStream response = Web.requestStream(Request.of(uri).POST(body))) {
+				try(Response.OfStream response = Web.requestStream(geoHint(Request.of(uri)).POST(body))) {
 					JSONCollection data = parseResponse(response.stream());
 					return FirestoreResponse.OfReference.create(requestTargetId, data);
 				}
@@ -782,7 +786,7 @@ public final class JOJPlayEngine implements MediaEngine {
 				
 				String body = requestBody(json.toString(true));
 				
-				try(Response.OfStream response = Web.requestStream(Request.of(uri).POST(body))) {
+				try(Response.OfStream response = Web.requestStream(geoHint(Request.of(uri)).POST(body))) {
 					return FirestoreResponse.OfReference.create(requestTargetId, parseResponse(response.stream()));
 				}
 			}
@@ -1131,7 +1135,7 @@ public final class JOJPlayEngine implements MediaEngine {
 					);
 					
 					try(Response.OfStream response = Web.requestStream(
-						Request.of(uri)
+						geoHint(Request.of(uri))
 							.addHeader("Referer", "https://play.joj.sk/")
 							.addHeader("Accept-Encoding", "gzip")
 							.timeout(Duration.ofSeconds(60)).GET()
