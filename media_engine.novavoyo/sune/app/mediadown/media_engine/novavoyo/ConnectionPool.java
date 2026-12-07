@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.IntSupplier;
 
 import sune.app.mediadown.media_engine.novavoyo.Authenticator.AuthenticationToken;
 
@@ -17,6 +18,7 @@ public final class ConnectionPool implements AutoCloseable {
 	
 	private static final long AUTOCLOSE_ITEM_AFTER_MS = 20000L;
 	
+	private final IntSupplier limit;
 	private final Device device;
 	private final ConnectionItem[] pool;
 	private final boolean[] acquired;
@@ -27,7 +29,9 @@ public final class ConnectionPool implements AutoCloseable {
 	private volatile boolean isActive = true;
 	private volatile AuthenticationToken authToken;
 	
-	public ConnectionPool(int capacity, Device device) {
+	/** The {@code limit} may be lower than the {@code capacity} and change over time. */
+	public ConnectionPool(int capacity, IntSupplier limit, Device device) {
+		this.limit = Objects.requireNonNull(limit);
 		this.device = Objects.requireNonNull(device);
 		
 		pool = new ConnectionItem[capacity];
@@ -50,7 +54,7 @@ public final class ConnectionPool implements AutoCloseable {
 		
 		try {
 			while(true) {
-				for(int i = 0, l = acquired.length; i < l; ++i) {
+				for(int i = 0, l = Math.min(acquired.length, Math.max(1, limit.getAsInt())); i < l; ++i) {
 					if(!acquired[i]) {
 						ConnectionItem item = pool[i];
 						item.acquire(); // Ensure the item is initialized internally

@@ -12,6 +12,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import sune.app.mediadown.media_engine.novavoyo.Authenticator.AuthenticationToken;
 import sune.app.mediadown.net.Net;
+import sune.app.mediadown.net.Transport;
 import sune.app.mediadown.net.Web;
 import sune.app.mediadown.util.JSON;
 import sune.app.mediadown.util.JSON.JSONCollection;
@@ -71,6 +72,11 @@ public final class Connection implements AutoCloseable {
 		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
 	}
 	
+	/** The number of simultaneous connections the proxy allows, or unbounded. */
+	static final int proxyParallelism() {
+		return Transport.proxyParallelismFor(geoHint(Web.Request.of(URI_HTTP_BASE)).GET());
+	}
+
 	private final Response doRequest(String path, JSONCollection data) throws Exception {
 		String body = data.toString(true);
 		Web.Request.Builder request = geoHint(Web.Request.of(URI_HTTP_BASE.resolve(path)));

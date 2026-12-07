@@ -33,6 +33,7 @@ import sune.app.mediadown.media_engine.novavoyo.Common.MessageException;
 import sune.app.mediadown.media_engine.novavoyo.Common.TranslatableException;
 import sune.app.mediadown.media_engine.novavoyo.Connection.Response;
 import sune.app.mediadown.net.Net;
+import sune.app.mediadown.net.Transport;
 import sune.app.mediadown.task.ListTask;
 import sune.app.mediadown.util.CheckedFunction;
 import sune.app.mediadown.util.JSON.JSONCollection;
@@ -53,15 +54,24 @@ public final class Oneplay {
 	private static final int PROGRAM_LIST_MAX_ITEMS_PER_PAGE = 24; // Capped at 24
 	private static final int EPISODE_LIST_MAX_ITEMS_PER_PAGE = 12; // Capped at 12
 	
-	private final int parallelism;
+	private final int maxParallelism;
 	private final ConnectionPool connectionPool;
 	private final Lock lockAuth = new ReentrantLock();
 	private volatile String lastAccountId;
 	private volatile boolean wasProfileSelect;
-	
-	public Oneplay(int parallelism) {
-		this.parallelism = parallelism;
-		this.connectionPool = new ConnectionPool(parallelism, webDevice());
+
+	public Oneplay(int maxParallelism) {
+		this.maxParallelism = maxParallelism;
+		this.connectionPool = new ConnectionPool(maxParallelism, this::parallelism, webDevice());
+	}
+
+	/** Each connection holds a WebSocket and all share one for HTTP, so a limited proxy fits one less. */
+	private final int parallelism() {
+		int limit = Connection.proxyParallelism();
+
+		return limit == Transport.PARALLELISM_UNBOUNDED
+					? maxParallelism
+					: Math.max(1, Math.min(maxParallelism, limit - 1));
 	}
 	
 	private static final Oneplay createInstance() {
@@ -469,6 +479,7 @@ public final class Oneplay {
 	}
 	
 	private final Strategy strategy() {
+		int parallelism = parallelism();
 		return parallelism > 1 ? new ParallelStrategy(parallelism) : new SerialStrategy();
 	}
 	
