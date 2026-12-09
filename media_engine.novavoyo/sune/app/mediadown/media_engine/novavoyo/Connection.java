@@ -1,44 +1,33 @@
 package sune.app.mediadown.media_engine.novavoyo;
 
 import java.net.URI;
-import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
 
 import sune.app.mediadown.media_engine.novavoyo.Authenticator.AuthenticationToken;
 import sune.app.mediadown.net.Net;
-import sune.app.mediadown.net.Transport;
 import sune.app.mediadown.net.Web;
 import sune.app.mediadown.util.JSON;
 import sune.app.mediadown.util.JSON.JSONCollection;
 import sune.app.mediadown.util.JSON.JSONObject;
 
-public final class Connection implements AutoCloseable {
+public final class Connection {
 	
 	private static final URI URI_HTTP_BASE = Net.uri("https://http.cms.jyxo.cz/api/v1.15/");
-	private static final URI URI_WS_BASE = Net.uri("wss://ws.cms.jyxo.cz/websocket/");
-	private static final long DEFAULT_TIMEOUT_MS = 5000L;
 	
-	private final String clientId;
-	private final Device device;
-	private WS ws;
-	private volatile Context context;
-	private AuthenticationToken authToken;
-	private volatile boolean isOpen;
-	
-	private final Map<String, Response> responses = new ConcurrentHashMap<>();
-	private final Lock lockResponse = new ReentrantLock();
-	private final Condition hasResponse = lockResponse.newCondition();
-	private final CountDownLatch latchInit = new CountDownLatch(1);
+	private final Context context;
+	private volatile AuthenticationToken authToken;
 	
 	public Connection(String clientId, Device device) {
-		this.clientId = Objects.requireNonNull(clientId);
-		this.device = Objects.requireNonNull(device);
+		this.context = new Context(
+			Objects.requireNonNull(device),
+			Objects.requireNonNull(clientId),
+			Common.newUUID(),
+			Common.newUUID()
+		);
+	}
+	
+	private static final Web.Request.Builder geoHint(Web.Request.Builder request) {
+		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
 	}
 	
 	private final JSONCollection createRequest(Request request) {
@@ -68,20 +57,12 @@ public final class Connection implements AutoCloseable {
 		return data;
 	}
 	
-	private static final Web.Request.Builder geoHint(Web.Request.Builder request) {
-		return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.CZ);
-	}
-	
-	/** The number of simultaneous connections the proxy allows, or unbounded. */
-	static final int proxyParallelism() {
-		return Transport.proxyParallelismFor(geoHint(Web.Request.of(URI_HTTP_BASE)).GET());
-	}
-
 	private final Response doRequest(String path, JSONCollection data) throws Exception {
 		String body = data.toString(true);
 		Web.Request.Builder request = geoHint(Web.Request.of(URI_HTTP_BASE.resolve(path)));
 		
-		if(authToken != null) {
+		AuthenticationToken authToken;
+		if((authToken = this.authToken) != null) {
 			request = request.header("Authorization", "Bearer " + authToken.value());
 		}
 		
@@ -99,119 +80,15 @@ public final class Connection implements AutoCloseable {
 		
 		String status = json.getString("result.status");
 		
-		// Since v1.9 the API primarily serves data synchronously. Handle both routes for now
-		// for compatibility reasons.
 		switch(status) {
 			case "Ok":
-				return new Response(path, status, json.getCollection("data"), Response.Type.SYNC);
+				return new Response(path, status, json.getCollection("data"));
 			case "OkAsync":
-				String requestId = json.getString("context.requestId");
-				
-				if(requestId == null) {
-					throw new IllegalStateException("Invalid request ID");
-				}
-				
-				return awaitResponse(requestId);
+				// From v1.9 to around v1.13 the API could serve data asynchronously, the response
+				// would be then delivered through a WebSocket. The support for this has been dropped.
+				throw new IllegalStateException("Unsupported asynchronous response: " + path);
 			default:
-				return new Response(path, status, json, Response.Type.SYNC);
-		}
-	}
-	
-	private final void doOpen() throws Exception {
-		Web.Request req = geoHint(Web.Request.of(URI_WS_BASE.resolve(clientId)))
-			.GET();
-		ws = new WS(req, new WSListener());
-		
-		try {
-			latchInit.await();
-			isOpen = true;
-		} catch(InterruptedException ex) {
-			// Ignore
-		}
-	}
-	
-	private final void doClose() {
-		ws.close();
-		responses.clear();
-		context = null;
-		ws = null;
-		latchInit.countDown();
-		isOpen = false;
-	}
-	
-	private final void parseMessage(JSONCollection json) {
-		if(context == null) {
-			parseInitMessage(json);
-			latchInit.countDown();
-		} else {
-			if("Ping".equals(json.getString("schema"))) {
-				sendPong();
-				return; // Do not parse PING messages
-			}
-			
-			parseResponseMessage(json);
-		}
-	}
-	
-	private final void parseInitMessage(JSONCollection json) {
-		String resultStatus = json.getString("result.status");
-		String resultSchema = json.getString("result.schema");
-		
-		if(!resultStatus.equals("Ok")) {
-			throw new IllegalStateException("Init message failed");
-		}
-		
-		if("ConnectionInitData".equals(resultSchema)) {
-			String sessionId = json.getString("data.sessionId");
-			String serverId = json.getString("data.serverId");
-			context = new Context(device, clientId, sessionId, serverId);
-		}
-	}
-	
-	private final void parseResponseMessage(JSONCollection json) {
-		String command = json.getString("command");
-		JSONCollection response = json.getCollection("response");
-		
-		String status = response.getString("result.status");
-		String requestId = response.getString("context.requestId");
-		
-		String key = "Ok".equals(status) ? "data" : "result";
-		JSONCollection data = response.getCollection(key);
-		Response responseObj = new Response(command, status, data, Response.Type.ASYNC);
-		lockResponse.lock();
-		
-		try {
-			responses.put(requestId, responseObj);
-			hasResponse.signalAll();
-		} finally {
-			lockResponse.unlock();
-		}
-	}
-	
-	private final void sendPong() {
-		ws.send("{\"schema\":\"Pong\"}");
-	}
-	
-	public Connection open() throws Exception {
-		if(!isOpen) {
-			synchronized(this) {
-				if(!isOpen) {
-					doOpen();
-				}
-			}
-		}
-		
-		return this;
-	}
-	
-	@Override
-	public void close() {
-		if(isOpen) {
-			synchronized(this) {
-				if(isOpen) {
-					doClose();
-				}
-			}
+				return new Response(path, status, json);
 		}
 	}
 	
@@ -253,53 +130,6 @@ public final class Connection implements AutoCloseable {
 		return doRequest(path, createRequest(request));
 	}
 	
-	public Response awaitResponse(String requestId) throws Exception {
-		return awaitResponse(requestId, DEFAULT_TIMEOUT_MS);
-	}
-	
-	public Response awaitResponse(String requestId, long timeoutMs) throws Exception {
-		Response response;
-		if((response = responses.remove(requestId)) != null) {
-			return response;
-		}
-		
-		if(!lockResponse.tryLock(timeoutMs, TimeUnit.MILLISECONDS)) {
-			return null;
-		}
-		
-		try {
-			long remainingTime = timeoutMs * 1000000L;
-			
-			do {
-				remainingTime = hasResponse.awaitNanos(remainingTime);
-				
-				if((response = responses.remove(requestId)) != null) {
-					return response;
-				}
-			} while(remainingTime > 0L);
-		} finally {
-			lockResponse.unlock();
-		}
-		
-		return null;
-	}
-	
-	private final class WSListener implements WS.Listener {
-		
-		@Override
-		public void onOpen() {
-		}
-		
-		@Override
-		public void onClose(int statusCode, String reason) {
-		}
-		
-		@Override
-		public void onMessageReceived(JSONCollection json) {
-			parseMessage(json);
-		}
-	}
-	
 	public static final class Request {
 		
 		private final JSONCollection payload;
@@ -338,18 +168,14 @@ public final class Connection implements AutoCloseable {
 	
 	public static final class Response {
 		
-		public static enum Type { ASYNC, SYNC; }
-		
 		private final String command;
 		private final String status;
 		private final JSONCollection data;
-		private final Type type;
 		
-		public Response(String command, String status, JSONCollection data, Type type) {
+		public Response(String command, String status, JSONCollection data) {
 			this.command = command;
 			this.status = status;
 			this.data = data;
-			this.type = Objects.requireNonNull(type);
 		}
 		
 		public String command() {
@@ -362,10 +188,6 @@ public final class Connection implements AutoCloseable {
 		
 		public boolean isSuccess() {
 			return "Ok".equals(status);
-		}
-		
-		public Type type() {
-			return type;
 		}
 	}
 }

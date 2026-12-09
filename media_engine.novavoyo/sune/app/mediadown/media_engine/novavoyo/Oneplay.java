@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
@@ -33,16 +34,13 @@ import sune.app.mediadown.media_engine.novavoyo.Common.MessageException;
 import sune.app.mediadown.media_engine.novavoyo.Common.TranslatableException;
 import sune.app.mediadown.media_engine.novavoyo.Connection.Response;
 import sune.app.mediadown.net.Net;
-import sune.app.mediadown.net.Transport;
 import sune.app.mediadown.task.ListTask;
 import sune.app.mediadown.util.CheckedFunction;
 import sune.app.mediadown.util.JSON.JSONCollection;
 import sune.app.mediadown.util.JSON.JSONObject;
-import sune.app.mediadown.util.Ref;
 import sune.app.mediadown.util.Regex;
 import sune.app.mediadown.util.Utils;
 import sune.app.mediadown.util.Utils.Ignore;
-
 
 public final class Oneplay {
 	
@@ -54,24 +52,15 @@ public final class Oneplay {
 	private static final int PROGRAM_LIST_MAX_ITEMS_PER_PAGE = 24; // Capped at 24
 	private static final int EPISODE_LIST_MAX_ITEMS_PER_PAGE = 12; // Capped at 12
 	
-	private final int maxParallelism;
-	private final ConnectionPool connectionPool;
+	private final int parallelism;
+	private final Connection connection;
 	private final Lock lockAuth = new ReentrantLock();
 	private volatile String lastAccountId;
 	private volatile boolean wasProfileSelect;
-
-	public Oneplay(int maxParallelism) {
-		this.maxParallelism = maxParallelism;
-		this.connectionPool = new ConnectionPool(maxParallelism, this::parallelism, webDevice());
-	}
-
-	/** Each connection holds a WebSocket and all share one for HTTP, so a limited proxy fits one less. */
-	private final int parallelism() {
-		int limit = Connection.proxyParallelism();
-
-		return limit == Transport.PARALLELISM_UNBOUNDED
-					? maxParallelism
-					: Math.max(1, Math.min(maxParallelism, limit - 1));
+	
+	public Oneplay(int parallelism) {
+		this.parallelism = parallelism;
+		this.connection = new Connection(Common.newUUID(), webDevice());
 	}
 	
 	private static final Oneplay createInstance() {
@@ -85,17 +74,7 @@ public final class Oneplay {
 	private final <T> T openConnection(
 		CheckedFunction<Connection, T> function
 	) throws Exception {
-		try(ConnectionPool.ConnectionItem item = connectionPool.get()) {
-			return function.apply(item.connection());
-		}
-	}
-
-	private final <T> T openConnectionItem(
-		CheckedFunction<ConnectionPool.ConnectionItem, T> function
-	) throws Exception {
-		try(ConnectionPool.ConnectionItem item = connectionPool.get()) {
-			return function.apply(item);
-		}
+		return function.apply(connection);
 	}
 	
 	private final JSONCollection playbackCapabilities() {
@@ -302,7 +281,7 @@ public final class Oneplay {
 		// Only do the authentication process if the connection pool is not authenticated
 		// or if it's required to be fully authenticated but the full authentication process
 		// hasn't taken place yet.
-		if(connectionPool.isAuthenticated()
+		if(connection.isAuthenticated()
 				&& (requiredAccountId == null || requiredAccountId.equals(lastAccountId))
 				&& (wasProfileSelect || !doProfileSelect)) {
 			return; // Nothing to do
@@ -313,7 +292,7 @@ public final class Oneplay {
 		try {
 			// Check the state again in the exclusive context so that we really authenticate
 			// only once with the required authentication level.
-			if(connectionPool.isAuthenticated()
+			if(connection.isAuthenticated()
 					&& (requiredAccountId == null || requiredAccountId.equals(lastAccountId))
 					&& (wasProfileSelect || !doProfileSelect)) {
 				return; // Nothing to do
@@ -327,7 +306,7 @@ public final class Oneplay {
 				return Authenticator.login(connection, requiredAccountId, doProfileSelect);
 			});
 			
-			connectionPool.authenticate(authData.authToken());
+			connection.authenticate(authData.authToken());
 			Authenticator.rememberAuthenticationData(authData);
 			lastAccountId = authData.accountId();
 			wasProfileSelect = doProfileSelect;
@@ -337,7 +316,7 @@ public final class Oneplay {
 	}
 	
 	private final void ensureUnauthenticated() {
-		if(!connectionPool.isAuthenticated()) {
+		if(!connection.isAuthenticated()) {
 			return; // Nothing to do
 		}
 		
@@ -345,11 +324,11 @@ public final class Oneplay {
 		
 		try {
 			// Check again in the exclusive context to make sure
-			if(!connectionPool.isAuthenticated()) {
+			if(!connection.isAuthenticated()) {
 				return; // Nothing to do
 			}
 			
-			connectionPool.authenticate(null);
+			connection.authenticate(null);
 			wasProfileSelect = false;
 		} finally {
 			lockAuth.unlock();
@@ -479,7 +458,6 @@ public final class Oneplay {
 	}
 	
 	private final Strategy strategy() {
-		int parallelism = parallelism();
 		return parallelism > 1 ? new ParallelStrategy(parallelism) : new SerialStrategy();
 	}
 	
@@ -511,10 +489,6 @@ public final class Oneplay {
 	
 	public void deauthenticate() {
 		ensureUnauthenticated();
-	}
-	
-	public void dispose() throws Exception {
-		connectionPool.close();
 	}
 	
 	private static interface Strategy {
@@ -754,22 +728,16 @@ public final class Oneplay {
 		@Override
 		protected void getPrograms(ListTask<Program> task, JSONCollection payload, int page,
 				int maxPage, int itemsPerPage) throws Exception {
-			JSONCollection[] payloads = new JSONCollection[parallelism];
-			
-			for(int i = 0, l = payloads.length; i < l; ++i) {
-				payloads[i] = payload.copy();
-			}
-			
 			ExecutorService es = Threads.Pools.newFixed(parallelism);
 			
 			try {
 				while(++page <= maxPage) {
 					final int p = page;
 					es.submit(Common.handleErrors(() -> {
-						JSONCollection lData = openConnectionItem((item) -> {
-							JSONCollection lPayload = payloads[item.idx()];
-							lPayload.set("paging.position", (p - 1) * itemsPerPage + 1);
-							Connection con = item.connection();
+						JSONCollection lPayload = payload.copy();
+						lPayload.set("paging.position", (p - 1) * itemsPerPage + 1);
+						
+						JSONCollection lData = openConnection((con) -> {
 							return successData(con.request("carousel.display", lPayload));
 						});
 						
@@ -894,12 +862,7 @@ public final class Oneplay {
 					hi = lo;
 					lo = 0;
 					
-					JSONCollection[] payloads = new JSONCollection[parallelism];
-					Ref.Mutable<Boolean> interrupted = new Ref.Mutable<>(false);
-					
-					for(int i = 0, l = payloads.length; i < l; ++i) {
-						payloads[i] = payload.copy();
-					}
+					AtomicBoolean interrupted = new AtomicBoolean(false);
 					
 					// Finally, loop through all pages in the found range but skip all pages we've
 					// already extracted items from. Use multiple threads to speed things up.
@@ -915,11 +878,11 @@ public final class Oneplay {
 								return; // Interrupted, do not continue
 							}
 							
-							JSONCollection lData = openConnectionItem((item) -> {
-								JSONCollection lPayload = payloads[item.idx()];
-								lPayload.set("paging.position", o + 1);
-								Connection con = item.connection();
-								return successData(con.request("carousel.display", payload));
+							JSONCollection lPayload = payload.copy();
+							lPayload.set("paging.position", o + 1);
+							
+							JSONCollection lData = openConnection((con) -> {
+								return successData(con.request("carousel.display", lPayload));
 							});
 							
 							List<Episode> lp = ListTask.<Episode>of((t) -> {

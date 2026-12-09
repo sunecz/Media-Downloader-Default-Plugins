@@ -155,7 +155,7 @@ public final class OneplayEnginePlugin extends PluginBase {
 	
 	@Override
 	public void dispose() throws Exception {
-		Oneplay.instance().dispose();
+		// Do nothing
 	}
 	
 	@Override
