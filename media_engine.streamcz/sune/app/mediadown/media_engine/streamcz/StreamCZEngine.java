@@ -78,6 +78,11 @@ public final class StreamCZEngine implements MediaEngine {
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
+			if(MDICompatibility.isEnabled()) {
+				MDICompatibility.programs(task, "streamcz");
+				return; // Do not continue
+			}
+			
 			URI baseUri = Net.uri("https://www.stream.cz/");
 			
 			(new ConcurrentLoop<API.Node>() {

@@ -435,6 +435,11 @@ public final class MarkizaVoyoEngine implements MediaEngine {
 		
 		public static final ListTask<Program> getPrograms(Sort sort) throws Exception {
 			return ListTask.of((task) -> {
+				if(MDICompatibility.isEnabled()) {
+					MDICompatibility.programs(task, "markizavoyo");
+					return; // Do not continue
+				}
+				
 				for(Category category : CATEGORIES) {
 					if(!loopListPrograms(task, category, sort)) {
 						return; // Do not continue

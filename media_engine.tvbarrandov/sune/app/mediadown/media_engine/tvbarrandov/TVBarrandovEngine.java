@@ -139,6 +139,11 @@ public final class TVBarrandovEngine implements MediaEngine {
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
+			if(MDICompatibility.isEnabled()) {
+				MDICompatibility.programs(task, "tvbarrandov");
+				return; // Do not continue
+			}
+			
 			Document document = HTML.from(geoHint(Request.of(Net.uri(URL_PROGRAMS))).GET());
 			
 			for(Element elProgram : document.select(SELECTOR_PROGRAMS)) {

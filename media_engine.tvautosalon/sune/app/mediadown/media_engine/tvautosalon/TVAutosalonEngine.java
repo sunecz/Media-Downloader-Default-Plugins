@@ -161,6 +161,11 @@ public final class TVAutosalonEngine implements MediaEngine {
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
+			if(MDICompatibility.isEnabled()) {
+				MDICompatibility.programs(task, "tvautosalon");
+				return; // Do not continue
+			}
+			
 			final Set<String> ignore = Set.of("/experti");
 			
 			Document document = HTML.from(geoHint(Request.of(Net.uri(URL_HOME))).GET());

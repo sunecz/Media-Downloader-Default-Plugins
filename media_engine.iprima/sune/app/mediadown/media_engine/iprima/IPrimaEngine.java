@@ -17,6 +17,7 @@ import sune.app.mediadown.media_engine.iprima.IPrimaHelper.StaticEpisodeObtainer
 import sune.app.mediadown.media_engine.iprima.IPrimaHelper.StaticProgramObtainer;
 import sune.app.mediadown.plugin.PluginBase;
 import sune.app.mediadown.plugin.PluginLoaderContext;
+import sune.app.mediadown.plugin.mdi.MDI;
 import sune.app.mediadown.task.ListTask;
 
 public final class IPrimaEngine implements MediaEngine {
@@ -82,6 +83,15 @@ public final class IPrimaEngine implements MediaEngine {
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
+			// The MDI plugin is required by iPrima plugin so we can use it here directly.
+			if(MDI.isEnabled()) {
+				MDI.get().programs(task, "iprima");
+				return; // Do not continue
+			}
+			
+			// Note: If MDI is not enabled, PrimaPlus will call it anyway. It contains all programs
+			// from all supported websites, so we do redundant work here. Keep it as-is for now.
+			
 			IPrima[] supportedWebs = Stream.of(SUPPORTED_WEBS)
 				.filter((w) -> Features.supports(w.features(), Features.PROGRAMS))
 				.toArray(IPrima[]::new);

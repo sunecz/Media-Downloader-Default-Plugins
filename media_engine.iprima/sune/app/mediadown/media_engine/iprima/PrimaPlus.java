@@ -219,7 +219,7 @@ enum PrimaPlus implements IPrima {
 		}
 		
 		public static final ListTask<Program> getPrograms() throws Exception {
-			return ListTask.of(PrimaCommon.handleErrors((task) -> MDI.programs(task, "iprima")));
+			return ListTask.of(PrimaCommon.handleErrors((task) -> MDI.get().programs(task, "iprima")));
 		}
 		
 		public static final ListTask<Episode> getEpisodes(Program program)

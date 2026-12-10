@@ -285,6 +285,11 @@ public final class JOJPlayEngine implements MediaEngine {
 		
 		public static final ListTask<Program> getPrograms() throws Exception {
 			return ListTask.of((task) -> {
+				if(MDICompatibility.isEnabled()) {
+					MDICompatibility.programs(task, "jojplay");
+					return; // Do not continue
+				}
+				
 				try(FirebaseChannel channel = openChannel()) {
 					ListTask<Program> tvShows = channel.tvShows((item) -> {
 						String title = resolveFieldValue(item.getCollection("fields.name"));

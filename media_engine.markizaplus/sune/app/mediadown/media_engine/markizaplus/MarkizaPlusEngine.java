@@ -295,6 +295,11 @@ public final class MarkizaPlusEngine implements MediaEngine {
 	}
 	
 	private final void getPrograms(ListTask<Program> task) throws Exception {
+		if(MDICompatibility.isEnabled()) {
+			MDICompatibility.programs(task, "markizaplus");
+			return; // Do not continue
+		}
+		
 		Document document = HTML.from(geoHint(Request.of(Net.uri(URL_PROGRAMS))).GET());
 		
 		for(Element elProgram : document.select(SEL_PROGRAMS)) {

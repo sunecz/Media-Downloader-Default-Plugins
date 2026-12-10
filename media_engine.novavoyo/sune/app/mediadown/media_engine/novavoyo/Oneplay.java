@@ -467,7 +467,14 @@ public final class Oneplay {
 	}
 	
 	public ListTask<Program> getPrograms() throws Exception {
-		return ListTask.of(Common.handleErrors((task) -> strategy().getPrograms(task)));
+		return ListTask.of(Common.handleErrors((task) -> {
+			if(MDICompatibility.isEnabled()) {
+				MDICompatibility.programs(task, "oneplay");
+				return; // Do not continue
+			}
+			
+			strategy().getPrograms(task);
+		}));
 	}
 	
 	public ListTask<Episode> getEpisodes(Program program) throws Exception {

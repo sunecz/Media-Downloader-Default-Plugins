@@ -97,6 +97,11 @@ public final class CeskaTelevizeEngine implements MediaEngine {
 	@Override
 	public ListTask<Program> getPrograms() throws Exception {
 		return ListTask.of((task) -> {
+			if(MDICompatibility.isEnabled()) {
+				MDICompatibility.programs(task, "ceskatelevize");
+				return; // Do not continue
+			}
+			
 			(new IntConcurrentLoop() {
 				
 				@Override
