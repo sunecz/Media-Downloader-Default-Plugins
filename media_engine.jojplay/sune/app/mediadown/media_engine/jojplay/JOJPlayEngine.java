@@ -39,6 +39,7 @@ import sune.app.mediadown.media.MediaMetadata;
 import sune.app.mediadown.media.MediaSource;
 import sune.app.mediadown.media.MediaUtils;
 import sune.app.mediadown.net.Net;
+import sune.app.mediadown.net.Transport;
 import sune.app.mediadown.net.Web;
 import sune.app.mediadown.net.Web.Request;
 import sune.app.mediadown.net.Web.Response;
@@ -272,6 +273,16 @@ public final class JOJPlayEngine implements MediaEngine {
 			return request.hint(Web.Hint.GEOLOCATION, Web.Hint.Geolocation.SK);
 		}
 		
+		private static final boolean isUnauthorized(Throwable throwable) {
+			for(Throwable t = throwable; t != null; t = t.getCause()) {
+				if(t instanceof IOException && String.valueOf(t.getMessage()).contains("response code 401")) {
+					return true;
+				}
+			}
+			
+			return false;
+		}
+		
 		public static final ListTask<Program> getPrograms() throws Exception {
 			return ListTask.of((task) -> {
 				try(FirebaseChannel channel = openChannel()) {
@@ -392,6 +403,7 @@ public final class JOJPlayEngine implements MediaEngine {
 					
 					// Currently, there is only one video source URL available
 					List<String> urls = new ArrayList<>(1);
+					boolean authorized = false;
 					
 					do {
 						Request request = builder.POST(body, "application/json");
@@ -403,9 +415,10 @@ public final class JOJPlayEngine implements MediaEngine {
 							if((error = json.getCollection("error")) != null) {
 								// Monetized media requires authorization, add the Authorization header,
 								// if that's the case.
-								if(error.getString("message", "").equals("User is not logged in")) {
+								if(!authorized && "User is not logged in".equals(error.getString("message"))) {
 									builder = builder.header("Authorization", "Bearer " + Authenticator.idToken());
-									continue; // Retry
+									authorized = true;
+									continue; // Retry, but only once
 								}
 								
 								displayError(error);
@@ -413,6 +426,16 @@ public final class JOJPlayEngine implements MediaEngine {
 							}
 							
 							urls.add(json.getString("result.url"));
+						} catch(Exception ex) {
+							// A client with an authenticator (i.e. when using a proxy) throws on the 401 response
+							// instead of returning it. Handle it the same way as the error above.
+							if(authorized || !isUnauthorized(ex)) {
+								throw ex;
+							}
+							
+							builder = builder.header("Authorization", "Bearer " + Authenticator.idToken());
+							authorized = true;
+							continue; // Retry, but only once
 						}
 					} while(task.isRunning() && urls.isEmpty());
 					
@@ -557,6 +580,12 @@ public final class JOJPlayEngine implements MediaEngine {
 				return Net.uri(BASE_URI + "?" + Net.queryString(args));
 			}
 			
+			// The poll stays open and is quiet between the data. The requests of its session are
+			// marked the same, so that they share one connection with it, see Transport.Longevity.
+			private static final Request.Builder channelHint(Request.Builder request) {
+				return geoHint(request).hint(Web.Hint.LONGEVITY, Transport.Longevity.LONG);
+			}
+			
 			private static final <T extends FirestoreResponse.OfContent> Iterable<T> filterContent(
 					List<FirestoreResponse.OfContent> data,
 					FirestoreResponse.OfContent.ContentType contentType
@@ -697,7 +726,7 @@ public final class JOJPlayEngine implements MediaEngine {
 				
 				String body = requestBody(query.toString(true));
 				
-				try(Response.OfStream response = Web.requestStream(geoHint(Request.of(uri)).POST(body))) {
+				try(Response.OfStream response = Web.requestStream(channelHint(Request.of(uri)).POST(body))) {
 					JSONCollection data = parseResponse(response.stream()).getCollection(0);
 					String sessionId = response.headers().firstValue("x-http-session-id").get();
 					String sid = data.getCollection(1).getString(1);
@@ -748,7 +777,7 @@ public final class JOJPlayEngine implements MediaEngine {
 				
 				String body = requestBody(json.toString(true));
 				
-				try(Response.OfStream response = Web.requestStream(geoHint(Request.of(uri)).POST(body))) {
+				try(Response.OfStream response = Web.requestStream(channelHint(Request.of(uri)).POST(body))) {
 					JSONCollection data = parseResponse(response.stream());
 					return FirestoreResponse.OfReference.create(requestTargetId, data);
 				}
@@ -786,7 +815,7 @@ public final class JOJPlayEngine implements MediaEngine {
 				
 				String body = requestBody(json.toString(true));
 				
-				try(Response.OfStream response = Web.requestStream(geoHint(Request.of(uri)).POST(body))) {
+				try(Response.OfStream response = Web.requestStream(channelHint(Request.of(uri)).POST(body))) {
 					return FirestoreResponse.OfReference.create(requestTargetId, parseResponse(response.stream()));
 				}
 			}
@@ -1135,7 +1164,7 @@ public final class JOJPlayEngine implements MediaEngine {
 					);
 					
 					try(Response.OfStream response = Web.requestStream(
-						geoHint(Request.of(uri))
+						channelHint(Request.of(uri))
 							.addHeader("Referer", "https://play.joj.sk/")
 							.addHeader("Accept-Encoding", "gzip")
 							.timeout(Duration.ofSeconds(60)).GET()
