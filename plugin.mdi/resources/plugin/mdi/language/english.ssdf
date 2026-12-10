@@ -1,7 +1,15 @@
 {
 	plugin: {
 		mdi: {
-			title: "Media Downloader Index"
+			title: "Media Downloader Index",
+			configuration: {
+				group: {
+					general: "MDI"
+				},
+				fields: {
+					use: "Use Index when possible"
+				}
+			}
 		}
 	}
 }
