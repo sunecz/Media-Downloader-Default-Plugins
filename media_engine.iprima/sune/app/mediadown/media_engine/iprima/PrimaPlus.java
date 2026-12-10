@@ -37,6 +37,7 @@ import sune.app.mediadown.net.Net;
 import sune.app.mediadown.net.Web;
 import sune.app.mediadown.net.Web.Request;
 import sune.app.mediadown.net.Web.Response;
+import sune.app.mediadown.plugin.mdi.MDI;
 import sune.app.mediadown.task.ListTask;
 import sune.app.mediadown.util.JSON;
 import sune.app.mediadown.util.JSON.JSONCollection;
@@ -74,45 +75,6 @@ enum PrimaPlus implements IPrima {
 	@Override
 	public int features() {
 		return FEATURES;
-	}
-	
-	private static final class MDI {
-		
-		private static final String URL_API = "https://s0.api.mdi.sune.app";
-		
-		private MDI() {
-		}
-		
-		public static final void getPrograms(ListTask<Program> task) throws Exception {
-			String uriTemplate = URL_API + "/websites/iprima/programs?cursor=%{cursor}s&size=100";
-			String cursor = Net.encodeURL(Utils.base64URLEncode("{}"));
-			
-			do {
-				URI reqUri = Net.uri(Utils.format(uriTemplate, "cursor", cursor));
-				
-				try(Response.OfStream response = Web.requestStream(Request.of(reqUri).GET())) {
-					if(response.statusCode() != 200) {
-						return; // Fast-fail
-					}
-					
-					JSONCollection data = JSON.read(response.stream());
-					JSONCollection programs = data.getCollection("programs");
-					
-					for(JSONCollection item : programs.collectionsIterable()) {
-						URI uri = Net.uri(item.getString("uri"));
-						String title = item.getString("title");
-						String type = item.getString("type");
-						Program program = new Program(uri, title, "type", type);
-						
-						if(!task.add(program)) {
-							return; // Do not continue
-						}
-					}
-					
-					cursor = data.getString("pagination.next_cursor");
-				}
-			} while(cursor != null);
-		}
 	}
 	
 	private static final class API {
@@ -257,7 +219,7 @@ enum PrimaPlus implements IPrima {
 		}
 		
 		public static final ListTask<Program> getPrograms() throws Exception {
-			return ListTask.of(PrimaCommon.handleErrors((task) -> MDI.getPrograms(task)));
+			return ListTask.of(PrimaCommon.handleErrors((task) -> MDI.programs(task, "iprima")));
 		}
 		
 		public static final ListTask<Episode> getEpisodes(Program program)

@@ -39,7 +39,8 @@ import sune.app.mediadown.util.Password;
 	version = "0.2.9-32.alpha.2",
 	author  = "Sune",
 	url     = "https://iprima.cz",
-	icon    = "resources/media_engine/iprima/icon/iprima.png"
+	icon    = "resources/media_engine/iprima/icon/iprima.png",
+	dependencies = { "mdi" }
 )
 public final class IPrimaEnginePlugin extends PluginBase {
 	
