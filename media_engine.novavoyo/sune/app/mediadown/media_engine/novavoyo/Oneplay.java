@@ -136,10 +136,15 @@ public final class Oneplay {
 	}
 	
 	private final JSONCollection successData(Response response) throws MessageException {
-		MessageException ex;
-		if(!response.isSuccess()
-				&& (ex = resultError(response.data())) != null) {
-			throw ex; // Explicit throw
+		if(!response.isSuccess()) {
+			JSONCollection data = response.data();
+			
+			// Propagate the error since it's a failed request. Do not ignore API event codes
+			// as the `resultError` method does.
+			throw new MessageException(
+				data.getString("result.message",
+				data.getString("message", "Unknown error"))
+			);
 		}
 		
 		return response.data();
