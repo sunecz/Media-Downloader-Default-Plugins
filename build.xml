@@ -16,6 +16,8 @@
 	<path id="classpath.plugin">
 		<path refid="classpath.mediadownloader" />
 		<path refid="classpath.plugin.drm" />
+		<!-- Lets plugins depend on already built plugins -->
+		<pathelement location="${dp.path.bin}" />
 	</path>
 	
 	<path id="modulepath.plugin">
@@ -41,6 +43,8 @@
 	</target>
 	
 	<target name="build-all" depends="init-compile,init-build">
+		<!-- Plugins (first, others may depend on them) -->
+		<antcall target="build-plugin"><param name="var.name" value="mdi" /></antcall>
 		<!-- Media engines -->
 		<antcall target="build-media-engine"><param name="var.name" value="novaplus"      /></antcall>
 		<antcall target="build-media-engine"><param name="var.name" value="iprima"        /></antcall>
@@ -72,7 +76,7 @@
 		<antcall target="build-drm-engine"><param name="var.name" value="sledovanitv"   /></antcall>
 	</target>
 	
-	<target name="build-plugin">
+	<target name="build-plugin-core">
 		<echo message="Compiling Java files..." />
 		<javac debug="true" debuglevel="${debuglevel}" encoding="UTF-8" destdir="${var.bin}" deprecation="false"
 				includeantruntime="false" release="${release}"
@@ -115,7 +119,7 @@
 	<target name="build-single">
 		<property name="var.src" value="${dp.path.cwd}/${var.type}.${var.name}" />
 		
-		<antcall target="build-plugin">
+		<antcall target="build-plugin-core">
 			<param name="base.bin" value="bin" />
 			<param name="base.res" value="resources" />
 			<param name="var.jar" value="${var.prefix}${var.name}.jar" />
@@ -127,6 +131,13 @@
 		<condition property="should.copy-to-app">
 			<isset property="copyToApp" />
 		</condition>
+	</target>
+	
+	<target name="build-plugin">
+		<antcall target="build-single-maybe-copy">
+			<param name="var.type"   value="plugin" />
+			<param name="var.prefix" value=""       />
+		</antcall>
 	</target>
 	
 	<target name="build-media-engine">

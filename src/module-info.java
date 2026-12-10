@@ -7,6 +7,7 @@ module sune.app.mediadown.default_plugins {
 	requires ssdf2;
 	requires org.jsoup;
 	requires java.net.http;
+	exports sune.app.mediadown.plugin.mdi;
 	exports sune.app.mediadown.downloader.smf;
 	exports sune.app.mediadown.downloader.wms;
 	exports sune.app.mediadown.media_engine.iprima;

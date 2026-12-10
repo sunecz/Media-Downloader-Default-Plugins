@@ -1,0 +1,7 @@
+{
+	plugin: {
+		mdi: {
+			title: "Media Downloader Index"
+		}
+	}
+}
