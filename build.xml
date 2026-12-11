@@ -93,8 +93,8 @@
 			</fileset>
 		</copy>
 		
-		<echo message="Building ${var.type}.${var.name}..." />
-		<jar destfile="${dp.path.build}/${var.type}.${var.name}/plugin.jar">
+		<echo message="Building ${var.id}..." />
+		<jar destfile="${dp.path.build}/${var.id}/plugin.jar">
 			<manifest>
 				<attribute name="Class-Path" value="." />
 			</manifest>
@@ -106,24 +106,28 @@
 			</fileset>
 		</jar>
 		
-		<echo message="Building ${var.type}.${var.name} source..." />
-		<zip destfile="${dp.path.build}/${var.type}.${var.name}/source.jar" basedir="${dp.path.cwd}/${var.type}.${var.name}/" />
+		<echo message="Building ${var.id} source..." />
+		<zip destfile="${dp.path.build}/${var.id}/source.jar" basedir="${dp.path.cwd}/${var.type}.${var.name}/" />
 	</target>
 	
 	<target name="build-single-maybe-copy" depends="build-single" if="should.copy-to-app">
-		<property name="var.jar" value="${var.prefix}${var.name}.jar" />
 		<echo message="Copying to application plugins..." />
-		<copy file="${dp.path.build}/${var.type}.${var.name}/plugin.jar" tofile="${dp.path.plg}/${var.jar}" />
+		<copy file="${dp.path.build}/${var.id}/plugin.jar" tofile="${dp.path.plg}/${var.jar}" />
 	</target>
 	
 	<target name="build-single">
+		<condition property="var.id" value="${var.type}.${var.name}" else="${var.name}">
+			<not>
+				<equals arg1="${var.type}" arg2="plugin" />
+			</not>
+		</condition>
+		
+		<property name="var.jar" value="${var.prefix}${var.name}.jar" />
 		<property name="var.src" value="${dp.path.cwd}/${var.type}.${var.name}" />
 		
 		<antcall target="build-plugin-core">
 			<param name="base.bin" value="bin" />
 			<param name="base.res" value="resources" />
-			<param name="var.jar" value="${var.prefix}${var.name}.jar" />
-			<param name="var.src" value="${var.src}" />
 			<param name="var.bin" value="${dp.path.bin}" />
 			<param name="var.res" value="${var.src}/resources" />
 		</antcall>
