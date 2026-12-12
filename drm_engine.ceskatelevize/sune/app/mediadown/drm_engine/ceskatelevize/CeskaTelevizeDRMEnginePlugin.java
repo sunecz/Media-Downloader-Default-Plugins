@@ -8,7 +8,7 @@ import sune.app.mediadown.plugin.PluginBase;
 @Plugin(
 	name    = "drm_engine.ceskatelevize",
 	title   = "plugin.drm_engine.ceskatelevize.title",
-	version = "0.2.9-4.alpha.1",
+	version = "0.2.9-4.alpha.2",
 	author  = "Sune",
 	url     = "https://ceskatelevize.cz",
 	icon    = "resources/drm_engine/ceskatelevize/icon/ceskatelevize.png"

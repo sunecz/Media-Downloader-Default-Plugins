@@ -11,7 +11,7 @@ import sune.app.mediadown.plugin.PluginBase;
 @Plugin(
 	name    = "drm_engine.novavoyo", // Keep the old name
 	title   = "plugin.drm_engine.novavoyo.title",
-	version = "0.2.9-4.alpha.1",
+	version = "0.2.9-4.alpha.2",
 	author  = "Sune",
 	url     = "https://www.oneplay.cz/",
 	icon    = "resources/drm_engine/novavoyo/icon/oneplay.png"
