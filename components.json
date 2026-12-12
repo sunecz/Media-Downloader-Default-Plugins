@@ -1,0 +1,254 @@
+[
+  {
+    "name": "plugin.mdi",
+    "version": "0.2.9-1.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "mdi.jar",
+    "inputs": [
+      "build/mdi/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.downloader.smf",
+    "version": "0.2.9-9.alpha.2",
+    "base_install_path": "resources/plugin",
+    "filename": "downloader-smf.jar",
+    "inputs": [
+      "build/downloader.smf/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.downloader.wms",
+    "version": "0.2.9-11.alpha.2",
+    "base_install_path": "resources/plugin",
+    "filename": "downloader-wms.jar",
+    "inputs": [
+      "build/downloader.wms/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.drm_engine.ceskatelevize",
+    "version": "0.2.9-4.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "drm-engine-ceskatelevize.jar",
+    "dependencies": [
+      "plugin.drm:>=0.2.9-22"
+    ],
+    "inputs": [
+      "build/drm_engine.ceskatelevize/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.drm_engine.iprima",
+    "version": "0.2.9-4.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "drm-engine-iprima.jar",
+    "dependencies": [
+      "plugin.drm:>=0.2.9-22"
+    ],
+    "inputs": [
+      "build/drm_engine.iprima/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.drm_engine.markizavoyo",
+    "version": "0.2.9-3.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "drm-engine-markizavoyo.jar",
+    "dependencies": [
+      "plugin.drm:>=0.2.9-22"
+    ],
+    "inputs": [
+      "build/drm_engine.markizavoyo/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.drm_engine.novaplus",
+    "version": "0.2.9-3.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "drm-engine-novaplus.jar",
+    "dependencies": [
+      "plugin.drm:>=0.2.9-22"
+    ],
+    "inputs": [
+      "build/drm_engine.novaplus/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.drm_engine.novavoyo",
+    "version": "0.2.9-4.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "drm-engine-novavoyo.jar",
+    "dependencies": [
+      "plugin.drm:>=0.2.9-22"
+    ],
+    "inputs": [
+      "build/drm_engine.novavoyo/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.drm_engine.sledovanitv",
+    "version": "0.2.9-4.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "drm-engine-sledovanitv.jar",
+    "dependencies": [
+      "plugin.drm:>=0.2.9-22"
+    ],
+    "inputs": [
+      "build/drm_engine.sledovanitv/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.ceskatelevize",
+    "version": "0.2.9-13.alpha.2",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-ceskatelevize.jar",
+    "inputs": [
+      "build/media_engine.ceskatelevize/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.iprima",
+    "version": "0.2.9-32.alpha.2",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-iprima.jar",
+    "inputs": [
+      "build/media_engine.iprima/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.jojplay",
+    "version": "0.2.9-10.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-jojplay.jar",
+    "inputs": [
+      "build/media_engine.jojplay/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.markizaplus",
+    "version": "0.2.9-8.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-markizaplus.jar",
+    "inputs": [
+      "build/media_engine.markizaplus/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.markizavoyo",
+    "version": "0.2.9-11.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-markizavoyo.jar",
+    "inputs": [
+      "build/media_engine.markizavoyo/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.novaplus",
+    "version": "0.2.9-13.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-novaplus.jar",
+    "inputs": [
+      "build/media_engine.novaplus/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.novavoyo",
+    "version": "0.2.9-35.alpha.4",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-novavoyo.jar",
+    "inputs": [
+      "build/media_engine.novavoyo/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.streamcz",
+    "version": "0.2.9-4.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-streamcz.jar",
+    "inputs": [
+      "build/media_engine.streamcz/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.tncz",
+    "version": "0.2.9-6.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-tncz.jar",
+    "inputs": [
+      "build/media_engine.tncz/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.tvautosalon",
+    "version": "0.2.9-5.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-tvautosalon.jar",
+    "inputs": [
+      "build/media_engine.tvautosalon/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.tvbarrandov",
+    "version": "0.2.9-7.alpha.2",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-tvbarrandov.jar",
+    "inputs": [
+      "build/media_engine.tvbarrandov/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.media_engine.tvprimadoma",
+    "version": "0.2.9-3.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "media-engine-tvprimadoma.jar",
+    "inputs": [
+      "build/media_engine.tvprimadoma/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.server.direct",
+    "version": "0.2.9-2.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "server-direct.jar",
+    "inputs": [
+      "build/server.direct/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.server.html5",
+    "version": "0.2.9-1.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "server-html5.jar",
+    "inputs": [
+      "build/server.html5/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.server.rtvs",
+    "version": "0.2.9-5.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "server-rtvs.jar",
+    "inputs": [
+      "build/server.rtvs/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.server.sledovanitv",
+    "version": "0.2.9-12.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "server-sledovanitv.jar",
+    "inputs": [
+      "build/server.sledovanitv/plugin.jar"
+    ]
+  },
+  {
+    "name": "plugin.server.youtube",
+    "version": "0.2.9-7.alpha.1",
+    "base_install_path": "resources/plugin",
+    "filename": "server-youtube.jar",
+    "inputs": [
+      "build/server.youtube/plugin.jar"
+    ]
+  }
+]
