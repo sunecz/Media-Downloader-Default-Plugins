@@ -7,7 +7,10 @@
 					general: "MDI"
 				},
 				fields: {
-					use: "Use Index when possible"
+					use: {
+						title:       "Use Index when possible",
+						description: "Loads content from the Index instead of the websites (currently only programs)."
+					}
 				}
 			}
 		}

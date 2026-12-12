@@ -9,8 +9,14 @@
 				},
 				configuration: {
 					fields: {
-						maxRetryAttempts: "Maximum number of retry attempts",
-						waitOnRetryMs:    "On retry wait for milliseconds"
+						maxRetryAttempts: {
+							title:       "Maximum number of retry attempts",
+							description: "Number of retries of a failed segment download."
+						},
+						waitOnRetryMs: {
+							title:       "On retry wait for milliseconds",
+							description: "Time to wait before each retry, in milliseconds."
+						}
 					}
 				}
 			}

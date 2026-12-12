@@ -9,8 +9,14 @@
 				},
 				configuration: {
 					fields: {
-						maxRetryAttempts: "Maximální počet pokusů o opakování",
-						waitOnRetryMs:    "Při opakování počkat milisekund"
+						maxRetryAttempts: {
+							title:       "Maximální počet pokusů o opakování",
+							description: "Počet opakování neúspěšného stažení segmentu."
+						},
+						waitOnRetryMs: {
+							title:       "Při opakování počkat milisekund",
+							description: "Doba čekání před každým opakováním, v milisekundách."
+						}
 					}
 				}
 			}
