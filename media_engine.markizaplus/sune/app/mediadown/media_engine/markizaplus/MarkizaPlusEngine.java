@@ -331,7 +331,7 @@ public final class MarkizaPlusEngine implements MediaEngine {
 			return; // Do not continue
 		}
 		
-		String iframeUrl = iframe.absUrl("src");
+		String iframeUrl = iframe.absUrl("data-src");
 		String content = Web.request(geoHint(Request.of(Net.uri(iframeUrl))).GET()).body();
 		
 		if(content == null || content.isEmpty()) {
