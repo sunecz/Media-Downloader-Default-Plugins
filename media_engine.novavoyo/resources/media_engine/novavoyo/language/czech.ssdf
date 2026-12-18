@@ -47,6 +47,12 @@
 						title: "Chyba"
 					}
 				},
+				prompt: {
+					tasting_confirm: {
+						title: "Potvrzení přehrání",
+						text:  "Chcete toto video přehrát a využít jedno ze svých omezených videí?"
+					}
+				},
 				configuration: {
 					group: {
 						general: "Oneplay"

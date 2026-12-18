@@ -21,6 +21,8 @@ import sune.app.mediadown.concurrent.VarLoader;
 import sune.app.mediadown.entity.Episode;
 import sune.app.mediadown.entity.MediaEngine;
 import sune.app.mediadown.entity.Program;
+import sune.app.mediadown.gui.Dialog;
+import sune.app.mediadown.language.Translation;
 import sune.app.mediadown.media.Media;
 import sune.app.mediadown.media.MediaContainer;
 import sune.app.mediadown.media.MediaFormat;
@@ -30,6 +32,7 @@ import sune.app.mediadown.media.MediaSource;
 import sune.app.mediadown.media.MediaUtils;
 import sune.app.mediadown.media.SubtitlesMedia;
 import sune.app.mediadown.media_engine.novavoyo.Authenticator.AuthenticationData;
+import sune.app.mediadown.media_engine.novavoyo.Common.CancelledException;
 import sune.app.mediadown.media_engine.novavoyo.Common.MessageException;
 import sune.app.mediadown.media_engine.novavoyo.Common.TranslatableException;
 import sune.app.mediadown.media_engine.novavoyo.Connection.Response;
@@ -224,6 +227,39 @@ public final class Oneplay {
 					return null; // Currently unsupported path
 			}
 		} while(true);
+	}
+	
+	private final JSONCollection playContent(
+		Connection connection,
+		JSONCollection payload
+	) throws Exception {
+		Response response = connection.request("content.play", payload, null, playbackCapabilities());
+		
+		if(!response.isSuccess()
+				&& "TastingConfirmationNeededError".equals(response.data().getString("result.customError.schema"))) {
+			// The user is on the limited plan that needs confirmation. Let's delegate that decision
+			// to the user. Confirming the "playback" uses up one of the monthly videos.
+			JSONCollection status = response.data().getCollection("result.customError.tastingStatus");
+			Translation tr = Common.translation().getTranslation("prompt.tasting_confirm");
+			String description = status != null ? status.getString("description", "") : "";
+			
+			if(!Dialog.showPrompt(tr.getSingle("title"), description + "\n\n" + tr.getSingle("text"))) {
+				throw new CancelledException();
+			}
+			
+			JSONCollection confirmPayload = status != null
+				? status.getCollection("confirmTasting.action.params.payload")
+				: null;
+			
+			response = connection.request(
+				"content.play",
+				confirmPayload != null ? confirmPayload : payload,
+				null,
+				playbackCapabilities()
+			);
+		}
+		
+		return successData(response);
 	}
 	
 	private final ProgramInfo getProgramInfo(Connection connection, URI uri) throws Exception {
@@ -648,12 +684,7 @@ public final class Oneplay {
 			}
 			
 			JSONCollection data = openConnection((connection) -> {
-				return successData(connection.request(
-					"content.play",
-					playPayload.payload(),
-					null,
-					playbackCapabilities()
-				));
+				return playContent(connection, playPayload.payload());
 			});
 			
 			MediaSource source = MediaSource.of(engine);

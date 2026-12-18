@@ -47,6 +47,12 @@
 						title: "Error"
 					}
 				},
+				prompt: {
+					tasting_confirm: {
+						title: "Confirm playback",
+						text:  "Do you want to play this video and use one of your limited videos?"
+					}
+				},
 				configuration: {
 					group: {
 						general: "Oneplay"

@@ -89,6 +89,11 @@ public final class Common {
 		
 		Throwable th = null;
 		
+		if(throwable instanceof CancelledException
+				|| throwable.getCause() instanceof CancelledException) {
+			return; // Declined by the user
+		}
+		
 		if((th = throwable) instanceof TranslatableException
 				|| (th = throwable.getCause()) instanceof TranslatableException) {
 			TranslatableException tex = (TranslatableException) th;
@@ -126,6 +131,15 @@ public final class Common {
 		
 		public String translationPath() {
 			return translationPath;
+		}
+	}
+	
+	public static final class CancelledException extends Exception {
+		
+		private static final long serialVersionUID = 3524876106593447251L;
+		
+		public CancelledException() {
+			super();
 		}
 	}
 	
