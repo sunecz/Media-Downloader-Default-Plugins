@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -37,13 +36,13 @@ import sune.app.mediadown.util.JSON;
 import sune.app.mediadown.util.JSON.JSONCollection;
 import sune.app.mediadown.util.JSON.JSONObject;
 import sune.app.mediadown.util.JavaScript;
-import sune.app.mediadown.util.Opt;
 import sune.app.mediadown.util.Utils;
-import sune.app.mediadown.util.Utils.Ignore;
 
 public final class PrimaAuthenticator {
 	
 	private static final String URL_SESSION_CREATE;
+	private static final String REFERER = "https://www.iprima.cz/";
+	private static final HttpHeaders HEADERS_ANONYMOUS = Web.Headers.ofSingle("Referer", REFERER);
 	
 	private static final VarLoader<Session> session;
 	private static final VarLoader<SessionData> sessionData;
@@ -100,14 +99,8 @@ public final class PrimaAuthenticator {
 	}
 	
 	private static final HttpHeaders initSessionHeaders() throws Exception {
-		// It is important to specify the referer, otherwise the response code is 403.
-		Map<String, String> mutRequestHeaders = Utils.toMap("Referer", "https://www.iprima.cz/");
-		PrimaAuthenticator.SessionData sessionData = sessionData();
-		
-		if(sessionData != null) {
-			Utils.merge(mutRequestHeaders, sessionData.requestHeaders());
-		}
-		
+		Map<String, String> mutRequestHeaders = Utils.toMap("Referer", REFERER);
+		Utils.merge(mutRequestHeaders, sessionData().requestHeaders());
 		return Web.Headers.ofSingleMap(mutRequestHeaders);
 	}
 	
@@ -115,24 +108,31 @@ public final class PrimaAuthenticator {
 		return session.valueChecked();
 	}
 	
+	/** @return the session data, or {@code null} without credentials */
 	public static final SessionData sessionData() throws Exception {
-		return sessionData.valueChecked();
+		return AuthenticationData.available() ? sessionData.valueChecked() : null;
 	}
 	
+	/** @return the session headers, or only the anonymous ones without credentials */
 	public static final HttpHeaders sessionHeaders() throws Exception {
-		return sessionHeaders.valueChecked();
+		return AuthenticationData.available() ? sessionHeaders.valueChecked() : HEADERS_ANONYMOUS;
 	}
 	
+	public static final HttpHeaders anonymousHeaders() {
+		return HEADERS_ANONYMOUS;
+	}
+	
+	/** @return a modifiable copy of the profiles, empty without credentials */
 	public static final List<Profile> profiles() throws Exception {
-		return Cached.profiles();
+		return AuthenticationData.available() ? new ArrayList<>(Cached.profiles()) : new ArrayList<>();
 	}
 	
 	public static final Profile profile() throws Exception {
-		return Cached.profile();
+		return AuthenticationData.available() ? Cached.profile() : null;
 	}
 	
 	public static final Device device() throws Exception {
-		return Cached.device();
+		return AuthenticationData.available() ? Cached.device() : null;
 	}
 	
 	public static final void clearSession() {
@@ -534,7 +534,6 @@ public final class PrimaAuthenticator {
 			return requestHeaders;
 		}
 		
-		public String accessToken() { return session.accessToken(); }
 		public String profileId() { return profileId; }
 		public String deviceId() { return deviceId; }
 		
@@ -568,94 +567,31 @@ public final class PrimaAuthenticator {
 			return (IPrimaCredentials) CredentialsManager.instance().get(IPrimaHelper.credentialsName());
 		}
 		
-		private static final String valueOrElse(Function<IPrimaCredentials, String> getter, Supplier<String> orElse) {
-			return Ignore.supplier(
-				() -> Opt.of(getter.apply(credentials()))
-							.ifFalse(String::isBlank)
-							.orElseGet(orElse),
-				orElse
-			);
+		/** @return the value, or {@code null} if blank or unreadable */
+		private static final String value(Function<IPrimaCredentials, String> getter) {
+			try {
+				String value = getter.apply(credentials());
+				return value == null || value.isBlank() ? null : value;
+			} catch(Exception ex) {
+				return null;
+			}
 		}
 		
 		public static final String email() {
-			return valueOrElse(IPrimaCredentials::email, Obf::a);
+			return value(IPrimaCredentials::email);
 		}
 		
 		public static final String password() {
-			return valueOrElse(IPrimaCredentials::password, Obf::b);
+			return value(IPrimaCredentials::password);
 		}
 		
 		public static final String profile() {
-			return valueOrElse(IPrimaCredentials::profile, null);
-		}
-	}
-	
-	private static final class Obf {
-		
-		private static final long[] va = {
-			0xd7e834c61cccdbb2L, 0x398831d3c21c25e2L, 0x49aece001146d79fL, 0xd35a887aa4fe5b2bL,
-			0xa84ad17dbbaf2a0bL, 0xa091e24b1a644d8cL, 0xb542093a4302bf0bL, 0x2ad614ac7516d3e0L,
-			0xf4b22389273df26eL, 0x350e13a3d90cfd5dL, 0x6b9cfacb8696ca40L, 0x89fe3bd28799133aL,
-			0x3d923c29fe076aa3L, 0x95a788af4d954366L, 0xeeafded037d05d8eL, 0xf4c3dc3dd788b409L,
-			0x442687eb7e16d4e4L, 0x1afd7f61de5e657dL, 0x6c503ffcac3e91deL, 0x3944c261dd1a199dL,
-			0xd17d892b8379450bL, 0xcc7bbb648866e23fL, 0xc45ba01c497ce7ecL, 0x4c06e7ddf804c31eL,
-			0x0ff12c51dc414f14L, 0x9e63255dfb4ae43eL, 0x18a2fcd39eb9ffa1L, 0x8073d3d7acbb3740L,
-			0x1e27bdf30ff3dbc0L, 0x3e8b554097657621L, 0xfe37d09dd1e72f14L, 0x7c86f2cf444527c6L,
-			0xa363adfea88b2b31L, 0x4636cd647421e803L, 0x727ea2d7ff6af162L, 0xb1ae13d9a5232842L,
-			0x583eb9df1ee7269cL, 0xc4fa70fa95183893L, 0x37604f5ff875c3d0L, 0x2c16e369305db4b4L,
-			0xc9b4b684c943d5e3L, 0x8d27d19f11fd2709L, 0x5669756adcc553e2L, 0xc774edb2937ce9e2L,
-			0xfc17bf9fb6668e57L, 0x8ab1005a759ad42fL, 0xaa091b8923d07590L, 0x5c67ff50ffedaa67L
-		};
-		
-		private static final long[] vb = {
-			0x1e2807bee6d00793L, 0xa2d8eae91583c21cL, 0x8e8b86e015cd48f2L, 0xfb75105c14800a1fL,
-			0xf51ba197d5c26179L, 0x835250bc3a4530fdL, 0x88de76fa013918f2L, 0xb1995cf332272251L,
-			0x44ea201d633a2d35L, 0x84c54c4637aa90b9L, 0x99c3bfd52f52eb0dL, 0x01e57e1e72831464L,
-			0xa5a6d98f83eab30cL, 0xfaaed8b6f383f376L, 0x484db652cc89c904L, 0xf58c4e2b44532027L,
-			0xa935ea83cc18cc71L, 0xaab40b9e58200e40L, 0x03fa2bb5d70702e0L, 0xd70f60b377feb42eL,
-			0x9f96a09d07902fc9L, 0x7b73ceb24a6be7d5L, 0x2e73389b9e125fecL, 0xa62b719878b4a9a5L,
-			0x18768659611c95e4L, 0xebaa9700a10badbaL, 0xb04aea4fe5c2f15fL, 0x071dc1803916f4dfL,
-			0xeafd2bee99750ab9L, 0xbe3bf3afa629b337L, 0xfabff8f8fdaaea80L, 0x644ccbc7996661e6L,
-			0xc8488ef0a7783c39L, 0x239531d9ed03699aL, 0x154bc79e36fcda53L, 0xe1e24380c7732d5eL,
-			0x12268b8066cf1691L, 0x0c43b7c549a4db27L, 0x97e90aade20b111cL, 0x10024e49a1e01d0cL,
-			0x9f0c97a4f34ef800L, 0x9f8f76c4e1648106L, 0x58e19644313729e8L, 0x34b5eccce071caf7L,
-			0xb2ae378192a65966L, 0x1ffe3066d06d6c6fL, 0x0473af4bd073ea40L, 0xb15f4e0564239feeL
-		};
-		
-		private static final int   T = 1 << 5;
-		private static final int[] S = { 0, 2, 6, 3, 1, 3, 2, 7, 4, 1, 5, 0 };
-		
-		private static final int [] u() { return new int [T]; }
-		private static final long[] v() { return new long[T]; }
-		private static final byte[] x() { return new byte[(T << 2) + (T << 3)]; }
-		
-		// Forbid anyone to create an instance of this class
-		private Obf() {
+			return value(IPrimaCredentials::profile);
 		}
 		
-		private static final String d(long[] y) {
-			StringBuilder s = new StringBuilder();
-			byte[] x = x(); int[] u = u(); long[] v = v();
-			long a, b; int i, l, c, p, m = 1 << 3, n = m + (1 << 2);
-			long g, d = (1 << 8) - 1, e = 0L, f = 1 << 5;
-			e = ((e = ((e = d | e) << 8) | e) << 16) | e;
-			for(i = 0, l = x.length; i < l; ++i)
-				x[i] = (byte) ((y[i >> 3] >> ((i % m) << 3)) & 0xff);
-			for(i = 0, l = x.length; i < l;) {
-				for(a = 0L, b = 0L, p = 0; p < n; ++p, ++i) {
-					g = (long) (x[i] & 0xff) << (S[p] << 3);
-					if(i % 3 == 0) a |= g; else b |= g;
-				}
-				u[(i - 1) / n] = (int) a;
-				v[(i - 1) / n] = b;
-			}
-			for(i = 0; i < T; ++i)
-				if((c = (~(int)((v[i] >> f) ^ (v[i] & e))) ^ (u[i])) != 0)
-					s.appendCodePoint(c);
-			return s.toString();
+		/** @return {@code true} if both the email and the password are set */
+		public static final boolean available() {
+			return email() != null && password() != null;
 		}
-		
-		public static final String a() { return d(va); }
-		public static final String b() { return d(vb); }
 	}
 }

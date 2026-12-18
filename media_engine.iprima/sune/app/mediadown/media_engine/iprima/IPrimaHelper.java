@@ -94,19 +94,14 @@ final class IPrimaHelper {
 	}
 	
 	private static final HttpHeaders authenticationRequestHeaders() {
-		// It is important to specify the referer, otherwise the response code is 403.
-		Map<String, String> mutRequestHeaders = Utils.toMap("Referer", "https://www.iprima.cz/");
-		
 		try {
-			// Try to log in to the iPrima website using the internal account to have HD sources available.
-			PrimaAuthenticator.SessionData sessionData = PrimaAuthenticator.sessionData();
-			Utils.merge(mutRequestHeaders, sessionData.requestHeaders());
+			// Logs in, if there are credentials, to have HD sources available.
+			return PrimaAuthenticator.sessionHeaders();
 		} catch(Exception ex) {
-			// Notify the user that the HD sources may not be available due to inability to log in.
+			// Notify the user that the HD sources may not be available.
 			PrimaCommon.error(ex);
+			return PrimaAuthenticator.anonymousHeaders();
 		}
-		
-		return Web.Headers.ofSingleMap(mutRequestHeaders);
 	}
 	
 	public static final int compareNatural(String a, String b) {

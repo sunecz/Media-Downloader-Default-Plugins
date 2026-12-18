@@ -256,7 +256,7 @@ enum PrimaPlus implements IPrima {
 		
 		public static final ListTask<Media> getMedia(IPrimaEngine engine, URI uri) throws Exception {
 			return ListTask.of(PrimaCommon.handleErrors((task) -> {
-				HttpHeaders requestHeaders = logInHeaders(); // Always login first
+				HttpHeaders requestHeaders = logInHeaders(); // Log in, if credentials are available
 				JSONCollection nuxtData = null, configData = null, errorInfo = null;
 				int retry = 0;
 				boolean missing;
