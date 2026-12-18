@@ -156,6 +156,7 @@ public final class JOJPlayEngine implements MediaEngine {
 		private static final String TAG_MOVIE = DATABASE + "/documents/organizations/" + ORGANIZATION_ID + "/tags/ATpCZv0eXYImMvftr7x0";
 		
 		private static final Regex REGEX_URI_PLAYER = Regex.of("^/?player/([^/]+)$");
+		private static final Regex REGEX_URI_PROGRAM = Regex.of("^/?(series|videos)/([^/]+)/?$");
 		private static final Regex REGEX_EPISODE_TITLE = Regex.of("(?iu)^(\\d+)\\.?\\s*(?:epizóda)?\\s*");
 		
 		private static final URI URI_SOURCES = Net.uri("https://europe-west3-tivio-production.cloudfunctions.net/getSourceUrl");
@@ -328,9 +329,27 @@ public final class JOJPlayEngine implements MediaEngine {
 			return ListTask.of((task) -> {
 				try(FirebaseChannel channel = openChannel()) {
 					String ref = program.get("ref");
+					String type = program.get("type");
 					
-					if(program.get("type").equals("video")) { // Single video
+					// Programs from MDI have no extra data, so resolve them from the URI.
+					if(ref == null || type == null) {
+						Matcher uriMatcher;
+						if(!(uriMatcher = REGEX_URI_PROGRAM.matcher(program.uri().getPath())).matches()) {
+							throw new IllegalArgumentException("Not a supported program URI: '" + program.uri() + "'");
+						}
+						
+						boolean isSeries = uriMatcher.group(1).equals("series");
+						type = isSeries ? TYPE_SERIES : TYPE_VIDEO;
+						ref = DATABASE + "/documents/" + (isSeries ? "contents" : "videos") + "/" + uriMatcher.group(2);
+					}
+					
+					if(TYPE_VIDEO.equals(type)) { // Single video
 						JSONCollection document = channel.document(ref);
+						
+						if(document == null) {
+							return; // Video not found
+						}
+						
 						String slug = Utils.afterLast(document.getString("name"), "/");
 						String title = program.title();
 						URI uri = Net.uri("https://play.joj.sk/player/" + slug);
