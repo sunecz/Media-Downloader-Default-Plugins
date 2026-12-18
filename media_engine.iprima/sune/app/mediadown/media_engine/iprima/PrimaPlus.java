@@ -259,13 +259,7 @@ enum PrimaPlus implements IPrima {
 						.filter(Objects::nonNull)
 						.findFirst().orElse(null);
 					
-					if(data == null) {
-						throw new IllegalStateException(
-							"Unable to extract information about episodes"
-						);
-					}
-					
-					programId = data.getString("id", null);
+					programId = data != null ? data.getString("id", null) : null;
 				} while(programId == null && ++retry <= 1); // Retry at most once
 				
 				// Fail early, but only after attempting to retry
@@ -290,6 +284,7 @@ enum PrimaPlus implements IPrima {
 				HttpHeaders requestHeaders = logInHeaders(); // Always login first
 				JSONCollection nuxtData = null, configData = null, errorInfo = null;
 				int retry = 0;
+				boolean missing;
 				
 				do {
 					// If retrying, refresh the current session
@@ -297,6 +292,8 @@ enum PrimaPlus implements IPrima {
 						PrimaAuthenticator.clearSession();
 						requestHeaders = logInHeaders(); // Login again (refresh)
 					}
+					
+					missing = false;
 					
 					Nuxt nuxt = Nuxt.extract(
 						Web.request(geoHint(Request.of(uri)).headers(requestHeaders).GET()).body()
@@ -312,21 +309,17 @@ enum PrimaPlus implements IPrima {
 						.filter((c) -> c.hasString("playId") || c.hasCollection("content"))
 						.findFirst().orElse(null);
 					
-					if(nuxtData == null) {
-						throw new IllegalStateException(
-							"Unable to extract information about media content"
-						);
-					}
-					
 					// Some links (mostly movies) still have the `content` object present.
-					if(nuxtData.hasCollection("content")) {
+					if(nuxtData != null && nuxtData.hasCollection("content")) {
 						nuxtData = nuxtData.getCollection("content");
 					}
 					
-					String videoPlayId = nuxtData.getString("playId", null);
+					String videoPlayId = nuxtData != null ? nuxtData.getString("playId", null) : null;
 					
 					if(videoPlayId == null) {
-						throw new IllegalStateException("Unable to extract video play ID");
+						missing = true;
+						errorInfo = null;
+						continue;
 					}
 					
 					URI configUri = Net.uri(Utils.format(URL_API_PLAY, "play_id", videoPlayId));
@@ -342,7 +335,13 @@ enum PrimaPlus implements IPrima {
 						.map((c) -> c.getCollection("errorResult"))
 						.filter(Objects::nonNull)
 						.findFirst().orElse(null);
-				} while(errorInfo != null && ++retry <= 1); // Retry at most once
+				} while((missing || errorInfo != null) && ++retry <= 1); // Retry at most once
+				
+				if(missing) {
+					throw new IllegalStateException(
+						"Unable to extract information about media content"
+					);
+				}
 				
 				// First, check whether there is any error (after retrying)
 				if(errorInfo != null) {
