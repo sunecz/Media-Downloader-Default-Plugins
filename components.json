@@ -154,7 +154,7 @@
   },
   {
     "name": "plugin.media_engine.novavoyo",
-    "version": "0.2.9-35.alpha.5",
+    "version": "0.2.9-35.alpha.6",
     "base_install_path": "resources/plugin",
     "filename": "media-engine-novavoyo.jar",
     "inputs": [
