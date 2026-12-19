@@ -127,7 +127,7 @@
   },
   {
     "name": "plugin.media_engine.markizaplus",
-    "version": "0.2.9-8.alpha.2",
+    "version": "0.2.9-8.alpha.3",
     "base_install_path": "resources/plugin",
     "filename": "media-engine-markizaplus.jar",
     "inputs": [
