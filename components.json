@@ -118,7 +118,7 @@
   },
   {
     "name": "plugin.media_engine.jojplay",
-    "version": "0.2.9-10.alpha.2",
+    "version": "0.2.9-10.alpha.3",
     "base_install_path": "resources/plugin",
     "filename": "media-engine-jojplay.jar",
     "inputs": [
