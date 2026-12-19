@@ -109,7 +109,7 @@
   },
   {
     "name": "plugin.media_engine.iprima",
-    "version": "0.2.9-32.alpha.3",
+    "version": "0.2.9-32.alpha.4",
     "base_install_path": "resources/plugin",
     "filename": "media-engine-iprima.jar",
     "inputs": [
